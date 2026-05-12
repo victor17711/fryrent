@@ -674,7 +674,12 @@ async def car_quote(
     if ed <= sd:
         raise HTTPException(status_code=400, detail="Data de retur trebuie să fie după preluare")
     days = (ed - sd).days
-    rate = price_per_day_for_days(car, days)
+    # Check if a holiday pricing rule fully covers the requested period
+    holiday = await _company_holiday_for_car(car["company_id"], car["id"], sd, ed)
+    if holiday:
+        rate = _holiday_rate(car, holiday, days)
+    else:
+        rate = price_per_day_for_days(car, days)
     rental_total = round(rate * days, 2)
 
     company = await db.companies.find_one({"id": car["company_id"]}, {"_id": 0, "pickup_locations": 1, "insurance_options": 1})
@@ -700,6 +705,10 @@ async def car_quote(
         "insurance_total": insurance_total,
         "total": total,
         "tier": tier_for_days(days),
+        "holiday": (
+            {"id": holiday["id"], "name": holiday.get("name"), "start_date": holiday["start_date"], "end_date": holiday["end_date"]}
+            if holiday else None
+        ),
     }
 
 
@@ -1397,6 +1406,148 @@ async def sitemap_xml_api():
     return await sitemap_xml()
 
 
+# ===== Holiday Pricing (Business plan only) =====
+class HolidayPricingIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    start_date: str  # YYYY-MM-DD
+    end_date: str    # YYYY-MM-DD
+    car_id: Optional[str] = None  # None => applies to ALL company cars
+    price_per_day: Optional[float] = None  # flat override
+    pricing_tiers: Optional[PricingTiers] = None  # per-tier override
+    description: Optional[str] = None
+
+
+def _validate_dates(start_date: str, end_date: str) -> tuple[date, date]:
+    try:
+        sd = date.fromisoformat(start_date[:10])
+        ed = date.fromisoformat(end_date[:10])
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Date invalide")
+    if ed < sd:
+        raise HTTPException(status_code=400, detail="Data finală trebuie să fie după data de început")
+    return sd, ed
+
+
+async def _company_holiday_for_car(company_id: str, car_id: str, sd: date, ed: date) -> Optional[dict]:
+    """Find the first holiday pricing rule that overlaps the requested period
+    for the given car (specific rule wins over company-wide; latest start wins ties)."""
+    rules = await db.holiday_pricing.find(
+        {
+            "company_id": company_id,
+            "$or": [{"car_id": car_id}, {"car_id": None}],
+        },
+        {"_id": 0},
+    ).to_list(500)
+    best = None
+    best_score = -1
+    for r in rules:
+        try:
+            rs = date.fromisoformat(r["start_date"][:10])
+            re_ = date.fromisoformat(r["end_date"][:10])
+        except Exception:
+            continue
+        # Period must FULLY fall inside the holiday window for that pricing to apply
+        if rs <= sd and ed <= re_:
+            # Specific car rule beats global; among same kind pick latest start
+            score = (2 if r.get("car_id") == car_id else 1) * 1_000_000 + int(rs.strftime("%Y%m%d"))
+            if score > best_score:
+                best_score = score
+                best = r
+    return best
+
+
+def _holiday_rate(car: dict, holiday: dict, days: int) -> float:
+    """Resolve price/day from a holiday pricing rule using same tiers as base car."""
+    if not holiday:
+        return float(car.get("price_per_day") or 0)
+    tiers = holiday.get("pricing_tiers") or {}
+    if isinstance(tiers, dict) and tiers:
+        v = tiers.get(tier_for_days(days))
+        if v is not None and v > 0:
+            return float(v)
+    flat = holiday.get("price_per_day")
+    if flat is not None and float(flat) > 0:
+        return float(flat)
+    # Fall back to car's base
+    return price_per_day_for_days(car, days)
+
+
+@api.get("/dashboard/holiday-pricing")
+async def list_holiday_pricing(user: dict = Depends(require_role("company"))):
+    company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "plan": 1})
+    if not company or (company.get("plan") or "basic") != "business":
+        raise HTTPException(status_code=403, detail="Plan Business necesar")
+    rules = await db.holiday_pricing.find(
+        {"company_id": user["company_id"]}, {"_id": 0}
+    ).sort("start_date", 1).to_list(500)
+    return rules
+
+
+@api.post("/dashboard/holiday-pricing")
+async def create_holiday_pricing(body: HolidayPricingIn, user: dict = Depends(require_role("company"))):
+    company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "plan": 1})
+    if not company or (company.get("plan") or "basic") != "business":
+        raise HTTPException(status_code=403, detail="Plan Business necesar")
+    _validate_dates(body.start_date, body.end_date)
+    if body.car_id:
+        car = await db.cars.find_one({"id": body.car_id, "company_id": user["company_id"]}, {"_id": 0, "id": 1})
+        if not car:
+            raise HTTPException(status_code=404, detail="Mașină negăsită")
+    if body.price_per_day is None and not body.pricing_tiers:
+        raise HTTPException(status_code=400, detail="Specifică fie un preț/zi, fie tarife pe trepte")
+    doc = {
+        "id": str(uuid.uuid4()),
+        "company_id": user["company_id"],
+        "car_id": body.car_id,
+        "name": body.name,
+        "start_date": body.start_date[:10],
+        "end_date": body.end_date[:10],
+        "price_per_day": body.price_per_day,
+        "pricing_tiers": body.pricing_tiers.model_dump() if body.pricing_tiers else None,
+        "description": body.description,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.holiday_pricing.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api.put("/dashboard/holiday-pricing/{rule_id}")
+async def update_holiday_pricing(rule_id: str, body: HolidayPricingIn, user: dict = Depends(require_role("company"))):
+    company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "plan": 1})
+    if not company or (company.get("plan") or "basic") != "business":
+        raise HTTPException(status_code=403, detail="Plan Business necesar")
+    rule = await db.holiday_pricing.find_one({"id": rule_id, "company_id": user["company_id"]})
+    if not rule:
+        raise HTTPException(status_code=404, detail="Regula negăsită")
+    _validate_dates(body.start_date, body.end_date)
+    if body.car_id:
+        car = await db.cars.find_one({"id": body.car_id, "company_id": user["company_id"]}, {"_id": 0, "id": 1})
+        if not car:
+            raise HTTPException(status_code=404, detail="Mașină negăsită")
+    update = {
+        "name": body.name,
+        "car_id": body.car_id,
+        "start_date": body.start_date[:10],
+        "end_date": body.end_date[:10],
+        "price_per_day": body.price_per_day,
+        "pricing_tiers": body.pricing_tiers.model_dump() if body.pricing_tiers else None,
+        "description": body.description,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.holiday_pricing.update_one({"id": rule_id}, {"$set": update})
+    out = await db.holiday_pricing.find_one({"id": rule_id}, {"_id": 0})
+    return out
+
+
+@api.delete("/dashboard/holiday-pricing/{rule_id}")
+async def delete_holiday_pricing(rule_id: str, user: dict = Depends(require_role("company"))):
+    res = await db.holiday_pricing.delete_one({"id": rule_id, "company_id": user["company_id"]})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Regula negăsită")
+    return {"ok": True}
+
+
 # ===== Contract Generator (Business plan only) =====
 class ContractTemplateIn(BaseModel):
     content: str
@@ -1593,6 +1744,8 @@ async def startup():
     await db.contract_templates.create_index("company_id", unique=True)
     await db.contracts.create_index("company_id")
     await db.contracts.create_index("created_at")
+    await db.holiday_pricing.create_index("company_id")
+    await db.holiday_pricing.create_index([("company_id", 1), ("start_date", 1)])
     # Backfill: set status=approved + wallet_balance for legacy docs
     await db.companies.update_many({"status": {"$exists": False}}, {"$set": {"status": "approved"}})
     await db.companies.update_many({"wallet_balance": {"$exists": False}}, {"$set": {"wallet_balance": 0.0}})

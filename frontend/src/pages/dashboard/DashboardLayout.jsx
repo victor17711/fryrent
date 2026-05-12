@@ -10,6 +10,7 @@ import {
   BarChart3,
   Sparkles,
   FileText,
+  CalendarRange,
   Lock,
   Menu,
   X,
@@ -142,19 +143,36 @@ export default function DashboardLayout() {
         </p>
 
         {businessLocked ? (
-          <div className={lockedCls}>
-            <Lock className="h-3.5 w-3.5" />
-            Contract Generator
-          </div>
+          <>
+            <div className={lockedCls}>
+              <Lock className="h-3.5 w-3.5" />
+              Contracte
+            </div>
+            <div className={lockedCls}>
+              <Lock className="h-3.5 w-3.5" />
+              Prețuri sărbători
+            </div>
+          </>
         ) : (
-          <NavLink
-            to="/dashboard/contract"
-            onClick={() => setMobileOpen(false)}
-            className={linkCls}
-          >
-            <FileText className="h-4 w-4" />
-            Contracte
-          </NavLink>
+          <>
+            <NavLink
+              to="/dashboard/contract"
+              onClick={() => setMobileOpen(false)}
+              className={linkCls}
+            >
+              <FileText className="h-4 w-4" />
+              Contracte
+            </NavLink>
+
+            <NavLink
+              to="/dashboard/holiday-pricing"
+              onClick={() => setMobileOpen(false)}
+              className={linkCls}
+            >
+              <CalendarRange className="h-4 w-4" />
+              Prețuri sărbători
+            </NavLink>
+          </>
         )}
       </div>
 

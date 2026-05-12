@@ -40,6 +40,7 @@ import DashboardWallet from "@/pages/dashboard/DashboardWallet";
 import DashboardAnalytics from "@/pages/dashboard/DashboardAnalytics";
 import DashboardOffers from "@/pages/dashboard/DashboardOffers";
 import DashboardContract from "@/pages/dashboard/DashboardContract";
+import DashboardHolidayPricing from "@/pages/dashboard/DashboardHolidayPricing";
 import OfferPopup from "@/components/OfferPopup";
 
 import AdminLayout from "@/pages/admin/AdminLayout";
@@ -114,6 +115,7 @@ function App() {
                   <Route path="/dashboard/analytics" element={<DashboardAnalytics />} />
                   <Route path="/dashboard/offers" element={<DashboardOffers />} />
                   <Route path="/dashboard/contract" element={<DashboardContract />} />
+                  <Route path="/dashboard/holiday-pricing" element={<DashboardHolidayPricing />} />
                   <Route path="/dashboard/company" element={<DashboardCompany />} />
                 </Route>
               </Route>
