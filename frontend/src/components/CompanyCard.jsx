@@ -7,7 +7,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { useI18n } from "../context/I18nContext";
+
 export default function CompanyCard({ company }) {
+  const { lang } = useI18n();
+
   return (
     <Link
       to={`/companies/${company.slug || company.id}`}
@@ -19,23 +23,22 @@ export default function CompanyCard({ company }) {
 
       {/* Top */}
       <div className="relative flex items-start justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-
+        <div className="min-w-0 flex items-center gap-4">
           {/* Logo */}
-<div className="relative flex h-16 w-[90px] flex-shrink-0 items-center justify-center overflow-hidden rounded-[18px] border border-black/5 bg-zinc-50 px-2 sm:h-[72px] sm:w-[120px]">
-  {company.logo_url ? (
-    <img
-      src={company.logo_url}
-      alt={company.name}
-      className="max-h-full w-full object-contain transition-transform duration-700 group-hover:scale-105"
-      loading="lazy"
-    />
-  ) : (
-    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-lime-300 to-lime-500 font-display text-2xl font-black text-black">
-      {company.name?.charAt(0)}
-    </div>
-  )}
-</div>
+          <div className="relative flex h-16 w-[90px] flex-shrink-0 items-center justify-center overflow-hidden rounded-[18px] border border-black/5 bg-zinc-50 px-2 sm:h-[72px] sm:w-[120px]">
+            {company.logo_url ? (
+              <img
+                src={company.logo_url}
+                alt={company.name}
+                className="max-h-full w-full object-contain transition-transform duration-700 group-hover:scale-105"
+                loading="lazy"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-lime-300 to-lime-500 font-display text-2xl font-black text-black">
+                {company.name?.charAt(0)}
+              </div>
+            )}
+          </div>
 
           {/* Info */}
           <div className="min-w-0">
@@ -50,7 +53,6 @@ export default function CompanyCard({ company }) {
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-
               {company.city && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 font-medium">
                   <MapPin className="h-3 w-3" />
@@ -70,18 +72,19 @@ export default function CompanyCard({ company }) {
 
         {/* Arrow */}
         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-zinc-100 transition-all duration-300 group-hover:bg-lime-400">
-          <ArrowUpRight className="h-4 w-4 text-zinc-500 transition-all duration-300 group-hover:text-black group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          <ArrowUpRight className="h-4 w-4 text-zinc-500 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-black" />
         </div>
       </div>
 
       {/* Bottom */}
       <div className="relative mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4">
-
         <div className="flex items-center gap-2 text-xs text-zinc-500">
           <ShieldCheck className="h-4 w-4 text-lime-500" />
 
           <span className="font-medium">
-            Companie verificată
+            {lang === "en"
+              ? "Verified company"
+              : "Companie verificată"}
           </span>
         </div>
 

@@ -1397,6 +1397,184 @@ async def sitemap_xml_api():
     return await sitemap_xml()
 
 
+# ===== Contract Generator (Business plan only) =====
+class ContractTemplateIn(BaseModel):
+    content: str
+    name: Optional[str] = None
+
+
+class ContractGenerateIn(BaseModel):
+    """Variables to render into the template. Free-form: any {{var_name}} present in
+    the template will be substituted from the supplied data map (str-cast)."""
+    data: dict = Field(default_factory=dict)
+    booking_id: Optional[str] = None
+    car_id: Optional[str] = None
+
+
+def _render_template(content: str, data: dict) -> str:
+    """Replace all {{key}} occurrences in `content` with values from `data`."""
+    rendered = content or ""
+    for key, value in (data or {}).items():
+        token = "{{" + str(key) + "}}"
+        rendered = rendered.replace(token, "" if value is None else str(value))
+    return rendered
+
+
+def _extract_template_vars(content: str) -> list[str]:
+    import re
+    found = re.findall(r"\{\{\s*([a-zA-Z0-9_\.]+)\s*\}\}", content or "")
+    # Preserve first occurrence order
+    seen, result = set(), []
+    for v in found:
+        if v not in seen:
+            seen.add(v)
+            result.append(v)
+    return result
+
+
+async def _next_contract_number(company_id: str) -> str:
+    """Generate a sequential contract number like FRY-2026-00001 scoped per company."""
+    year = datetime.now(timezone.utc).year
+    count = await db.contracts.count_documents({"company_id": company_id, "year": year})
+    return f"FRY-{year}-{count + 1:05d}"
+
+
+# ---- Company: read-only access to its own template ----
+@api.get("/dashboard/contract-template")
+async def get_my_contract_template(user: dict = Depends(require_role("company"))):
+    company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "plan": 1, "name": 1})
+    if not company or (company.get("plan") or "basic") != "business":
+        raise HTTPException(status_code=403, detail="Plan Business necesar")
+    tpl = await db.contract_templates.find_one({"company_id": user["company_id"]}, {"_id": 0})
+    if not tpl:
+        return {"company_id": user["company_id"], "content": "", "variables": [], "exists": False}
+    tpl["variables"] = _extract_template_vars(tpl.get("content", ""))
+    tpl["exists"] = True
+    return tpl
+
+
+# ---- Admin: full control of contract templates ----
+@api.get("/admin/companies/{company_id}/contract-template")
+async def admin_get_contract_template(company_id: str, user: dict = Depends(require_role("admin"))):
+    tpl = await db.contract_templates.find_one({"company_id": company_id}, {"_id": 0})
+    if not tpl:
+        return {"company_id": company_id, "content": "", "variables": [], "exists": False}
+    tpl["variables"] = _extract_template_vars(tpl.get("content", ""))
+    tpl["exists"] = True
+    return tpl
+
+
+@api.put("/admin/companies/{company_id}/contract-template")
+async def admin_set_contract_template(company_id: str, body: ContractTemplateIn, user: dict = Depends(require_role("admin"))):
+    company = await db.companies.find_one({"id": company_id}, {"_id": 0, "id": 1})
+    if not company:
+        raise HTTPException(status_code=404, detail="Companie negăsită")
+    now = datetime.now(timezone.utc).isoformat()
+    existing = await db.contract_templates.find_one({"company_id": company_id}, {"_id": 0})
+    doc = {
+        "company_id": company_id,
+        "content": body.content,
+        "name": body.name,
+        "updated_at": now,
+        "updated_by": user["id"],
+    }
+    if existing:
+        await db.contract_templates.update_one({"company_id": company_id}, {"$set": doc})
+    else:
+        doc["id"] = str(uuid.uuid4())
+        doc["created_at"] = now
+        await db.contract_templates.insert_one(doc)
+    saved = await db.contract_templates.find_one({"company_id": company_id}, {"_id": 0})
+    saved["variables"] = _extract_template_vars(saved.get("content", ""))
+    return saved
+
+
+@api.delete("/admin/companies/{company_id}/contract-template")
+async def admin_delete_contract_template(company_id: str, user: dict = Depends(require_role("admin"))):
+    res = await db.contract_templates.delete_one({"company_id": company_id})
+    return {"ok": res.deleted_count > 0}
+
+
+# ---- Company: list & generate contracts ----
+@api.get("/dashboard/contracts")
+async def list_my_contracts(user: dict = Depends(require_role("company"))):
+    company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "plan": 1})
+    if not company or (company.get("plan") or "basic") != "business":
+        raise HTTPException(status_code=403, detail="Plan Business necesar")
+    rows = await db.contracts.find(
+        {"company_id": user["company_id"]},
+        {"_id": 0, "rendered_html": 0},
+    ).sort("created_at", -1).to_list(500)
+    return rows
+
+
+@api.get("/dashboard/contracts/{contract_id}")
+async def get_my_contract(contract_id: str, user: dict = Depends(require_role("company"))):
+    company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "plan": 1, "name": 1})
+    if not company or (company.get("plan") or "basic") != "business":
+        raise HTTPException(status_code=403, detail="Plan Business necesar")
+    row = await db.contracts.find_one({"id": contract_id, "company_id": user["company_id"]}, {"_id": 0})
+    if not row:
+        raise HTTPException(status_code=404, detail="Contract negăsit")
+    return row
+
+
+@api.post("/dashboard/contracts")
+async def generate_contract(body: ContractGenerateIn, user: dict = Depends(require_role("company"))):
+    company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0})
+    if not company or (company.get("plan") or "basic") != "business":
+        raise HTTPException(status_code=403, detail="Plan Business necesar")
+    tpl = await db.contract_templates.find_one({"company_id": user["company_id"]}, {"_id": 0})
+    if not tpl or not tpl.get("content"):
+        raise HTTPException(status_code=400, detail="Template-ul de contract nu a fost configurat de administrator. Contactează echipa FRYRENT.")
+
+    # Build the data map. Always-available auto vars:
+    contract_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc)
+    number = await _next_contract_number(user["company_id"])
+
+    auto = {
+        "contract_id": contract_id,
+        "contract_number": number,
+        "today": now.strftime("%d.%m.%Y"),
+        "today_iso": now.strftime("%Y-%m-%d"),
+        "company_name": company.get("name", ""),
+        "company_phone": company.get("phone", ""),
+        "company_address": company.get("address", ""),
+        "company_email": company.get("email", ""),
+        "company_city": company.get("city", ""),
+    }
+    # User-supplied data overrides auto for same keys
+    merged = {**auto, **(body.data or {})}
+    rendered = _render_template(tpl["content"], merged)
+
+    doc = {
+        "id": contract_id,
+        "company_id": user["company_id"],
+        "contract_number": number,
+        "year": now.year,
+        "template_version": tpl.get("updated_at"),
+        "data": merged,
+        "booking_id": body.booking_id,
+        "car_id": body.car_id,
+        "rendered_html": rendered,
+        "created_at": now.isoformat(),
+        "created_by": user["id"],
+        "title": (body.data or {}).get("client_name") or (body.data or {}).get("title") or f"Contract #{number}",
+    }
+    await db.contracts.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api.delete("/dashboard/contracts/{contract_id}")
+async def delete_my_contract(contract_id: str, user: dict = Depends(require_role("company"))):
+    res = await db.contracts.delete_one({"id": contract_id, "company_id": user["company_id"]})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Contract negăsit")
+    return {"ok": True}
+
+
 # ===== Health =====
 @api.get("/")
 async def root():
@@ -1412,6 +1590,9 @@ async def startup():
     await db.bookings.create_index("company_id")
     await db.bookings.create_index("client_id")
     await db.reviews.create_index([("company_id", 1), ("user_id", 1)])
+    await db.contract_templates.create_index("company_id", unique=True)
+    await db.contracts.create_index("company_id")
+    await db.contracts.create_index("created_at")
     # Backfill: set status=approved + wallet_balance for legacy docs
     await db.companies.update_many({"status": {"$exists": False}}, {"$set": {"status": "approved"}})
     await db.companies.update_many({"wallet_balance": {"$exists": False}}, {"$set": {"wallet_balance": 0.0}})

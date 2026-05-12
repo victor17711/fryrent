@@ -48,6 +48,7 @@ import AdminCompanies from "@/pages/admin/AdminCompanies";
 import AdminUsers from "@/pages/admin/AdminUsers";
 import DashboardMessages from "@/pages/admin/DashboardMessages";
 import AdminPricingPlans from "@/pages/admin/AdminPricingPlans";
+import AdminContracts from "@/pages/admin/AdminContracts";
 
 function PublicLayout() {
   return (
@@ -124,6 +125,7 @@ function App() {
                   <Route path="/admin/users" element={<AdminUsers />} />
                   <Route path="/admin/contact-messages" element={<DashboardMessages />} />
                   <Route path="/admin/pricing-plans" element={<AdminPricingPlans />} />
+                  <Route path="/admin/contracts" element={<AdminContracts />} />
                 </Route>
               </Route>
             </Routes>

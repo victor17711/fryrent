@@ -15,6 +15,7 @@ import { Textarea } from "../components/ui/textarea";
 import { Button } from "../components/ui/button";
 import { toast } from "sonner";
 import api, { formatApiError } from "../lib/api";
+import { FaTiktok } from "react-icons/fa";
 
 export default function ContactPage() {
   const { lang } = useI18n();
@@ -173,8 +174,16 @@ export default function ContactPage() {
               </p>
 
               <div className="flex gap-3">
-                <a href="#" className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-black text-white transition hover:bg-lime-400 hover:text-black">
+                <a href="https://facebook.com/fryrent" className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-black text-white transition hover:bg-lime-400 hover:text-black">
                   <Facebook className="h-5 w-5" />
+                </a>
+
+                <a href="https://instagram.com/fryrent.md" className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-black text-white transition hover:bg-lime-400 hover:text-black">
+                  <Instagram className="h-5 w-5" />
+                </a>
+
+                <a href="https://tiktok.com/fryrent" className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-black text-white transition hover:bg-lime-400 hover:text-black">
+                  <FaTiktok className="h-5 w-5" />
                 </a>
 
                 <a href="#" className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-black text-white transition hover:bg-lime-400 hover:text-black">
@@ -185,9 +194,6 @@ export default function ContactPage() {
                   <span className="text-xl leading-none">𝕏</span>
                 </a>
 
-                <a href="#" className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-black text-white transition hover:bg-lime-400 hover:text-black">
-                  <Instagram className="h-5 w-5" />
-                </a>
               </div>
             </div>
           </div>

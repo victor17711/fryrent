@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   MessageSquareMore,
   Crown,
+  FileText,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
@@ -95,6 +96,15 @@ export default function AdminLayout() {
             >
               <Crown className="h-4 w-4" />
               Solicitări
+            </NavLink>
+
+            <NavLink
+              to="/admin/contracts"
+              className={linkCls}
+              data-testid="admin-nav-contracts"
+            >
+              <FileText className="h-4 w-4" />
+              Contracte
             </NavLink>
           </nav>
         </aside>

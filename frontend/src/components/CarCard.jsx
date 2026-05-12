@@ -6,7 +6,11 @@ import {
   Zap,
 } from "lucide-react";
 
+import { useI18n } from "../context/I18nContext";
+
 export default function CarCard({ car }) {
+  const { lang } = useI18n();
+
   const img =
     car.images && car.images[0]
       ? car.images[0]
@@ -25,7 +29,6 @@ export default function CarCard({ car }) {
     >
       {/* IMAGE */}
       <div className="relative aspect-[16/10] overflow-hidden bg-zinc-100">
-        
         <img
           src={img}
           alt={`${car.brand} ${car.model}`}
@@ -53,21 +56,20 @@ export default function CarCard({ car }) {
         </div>
 
         {/* COMPANY LOGO */}
-{car.company?.logo_url && (
-  <div className="absolute bottom-3 right-3 inline-flex w-auto max-w-[110px] items-center justify-center overflow-hidden  p-px ">
-    <img
-      src={car.company.logo_url}
-      alt={car.company.name}
-      className="h-auto max-h-4 w-auto max-w-[100px] object-contain"
-    />
-  </div>
-)}
+        {car.company?.logo_url && (
+          <div className="absolute bottom-3 right-3 inline-flex w-auto max-w-[110px] items-center justify-center overflow-hidden p-px">
+            <img
+              src={car.company.logo_url}
+              alt={car.company.name}
+              className="h-auto max-h-4 w-auto max-w-[100px] object-contain"
+            />
+          </div>
+        )}
       </div>
 
       {/* CONTENT */}
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
-          
           {/* LEFT */}
           <div className="min-w-0 flex-1">
             <h3
@@ -94,14 +96,13 @@ export default function CarCard({ car }) {
             </div>
 
             <div className="mt-0.5 text-[10px] text-zinc-400">
-              /zi
+              {lang === "en" ? "/day" : "/zi"}
             </div>
           </div>
         </div>
 
         {/* SPECS */}
         <div className="mt-4 flex items-center gap-3 text-[11px] text-zinc-600">
-          
           <span className="flex items-center gap-1">
             <Users className="h-3 w-3 text-lime-500" />
             {car.seats}
@@ -112,7 +113,11 @@ export default function CarCard({ car }) {
           <span className="flex items-center gap-1">
             <Settings2 className="h-3 w-3 text-lime-500" />
             {car.transmission === "automatic"
-              ? "Auto"
+              ? lang === "en"
+                ? "Automatic"
+                : "Auto"
+              : lang === "en"
+              ? "Manual"
               : "Manual"}
           </span>
 
@@ -120,19 +125,20 @@ export default function CarCard({ car }) {
 
           <span className="flex items-center gap-1">
             <Fuel className="h-3 w-3 text-lime-500" />
-            {fuelLabel(car.fuel)}
+            {fuelLabel(car.fuel, lang)}
           </span>
         </div>
 
         {/* FOOTER */}
         <div className="mt-4 -mb-1 flex items-center justify-between border-t border-dashed border-zinc-200 pt-3 transition-colors group-hover:border-lime-300">
-          
           <span className="text-[10px] uppercase tracking-widest text-lime-600">
-            Disponibilă
+            {lang === "en" ? "Available" : "Disponibilă"}
           </span>
 
           <span className="text-xs font-bold text-zinc-500 transition-all group-hover:translate-x-1 group-hover:text-lime-600">
-            Vezi detalii →
+            {lang === "en"
+              ? "View details →"
+              : "Vezi detalii →"}
           </span>
         </div>
       </div>
@@ -140,7 +146,16 @@ export default function CarCard({ car }) {
   );
 }
 
-function fuelLabel(f) {
+function fuelLabel(f, lang) {
+  if (lang === "en") {
+    return {
+      petrol: "Petrol",
+      diesel: "Diesel",
+      hybrid: "Hybrid",
+      electric: "Electric",
+    }[f] || f;
+  }
+
   return {
     petrol: "Benzină",
     diesel: "Diesel",
