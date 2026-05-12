@@ -101,3 +101,127 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: |
+  Clone of GitHub repo victor17711/fryrent (MoldCar marketplace) with rebrand from "moldcar" to "fryrent" plus 3 modifications:
+  1. Car detail URL must use the car name/slug (not raw UUID id)
+  2. GET /api/cars must support backend pagination (page, page_size)
+  3. Companies must be able to update the email displayed on their profile
+
+backend:
+  - task: "Car slug system: backend supports car lookup by slug or id; slug auto-generated on create/update; legacy cars backfilled on startup"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Added car_slugify(); CarOut model has slug; GET /cars/{car_id}, POST /cars/{car_id}/quote, DELETE/PUT dashboard endpoints all accept slug or id. Startup creates sparse unique index on slug and backfills legacy cars."
+
+  - task: "Backend pagination on GET /api/cars (page, page_size returning items/total/total_pages)"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Added page (default 1, ge=1) and page_size (default 12, max 100). Returns {items, total, page, page_size, total_pages}. Backward compatible when ?limit= is passed."
+
+  - task: "Company can update displayed email via PUT /api/dashboard/company"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "CompanyUpdate already had email field; cleaned duplicate fields. Endpoint validates EmailStr and persists to companies.email document."
+
+  - task: "Rebrand: all 'moldcar' references replaced with 'fryrent' across backend & seed data"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py, backend/seed_data.py, backend/auth_utils.py, backend/storage.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "DB_NAME=fryrent_market, admin email admin@fryrent.md, seed client/companies use *@fryrent.md domain where applicable."
+
+frontend:
+  - task: "Frontend uses backend-paginated /cars and consumes total_pages/total"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/CarsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "CarsPage sends page & page_size, derives totalPages/totalCars from API response. Pagination component unchanged."
+
+  - task: "Car links use slug instead of id (CarCard, OfferPopup, DashboardAnalytics)"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/components/CarCard.jsx, frontend/src/components/OfferPopup.jsx, frontend/src/pages/dashboard/DashboardAnalytics.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "All Link components use car.slug || car.id; backend supports both forms transparently."
+
+  - task: "Company dashboard exposes email input to update displayed contact email"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/dashboard/DashboardCompany.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Added email field in DashboardCompany general info section. Submits via existing PUT /dashboard/company."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Car slug system: backend supports car lookup by slug or id; slug auto-generated on create/update; legacy cars backfilled on startup"
+    - "Backend pagination on GET /api/cars (page, page_size returning items/total/total_pages)"
+    - "Company can update displayed email via PUT /api/dashboard/company"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: |
+        Initial clone complete. Please test:
+        1. GET /api/cars without params returns paginated wrapper (items, total, page, page_size, total_pages). Default page_size=12.
+        2. GET /api/cars?page=2&page_size=5 returns correct slice and total stays unchanged.
+        3. GET /api/cars?limit=200 still returns a flat list (backward compat).
+        4. GET /api/cars/{slug} works (e.g. brand-model-year-shortid) and so does GET /api/cars/{uuid}.
+        5. POST /api/cars/{slug}/quote works.
+        6. Login as a company (e.g. premium@fryrent.md / company123), call PUT /api/dashboard/company with {"email":"newmail@fryrent.md"} and verify GET /api/dashboard/company reflects it; also verify GET /api/companies/{slug} returns new email.
+        7. Admin login (admin@fryrent.md / admin123) still works.
+        8. Booking flow still works end-to-end with slug-based car id.
+        Demo accounts:
+        - admin@fryrent.md / admin123
+        - client@fryrent.md / client123
+        - premium@fryrent.md, info@citydrive.md, contact@baltimotors.md, hello@ecorent.md, rent@cahulrent.md / company123

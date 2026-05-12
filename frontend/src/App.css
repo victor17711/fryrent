@@ -1,34 +1,165 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* App-level styles */
+.App { min-height: 100vh; }
+
+.glass-header {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(0,0,0,0.04);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.lime-shadow {
+  box-shadow: 0 8px 32px rgba(163, 230, 53, 0.25);
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.car-card-image {
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.car-card:hover .car-card-image {
+  transform: scale(1.08);
 }
 
-.App-link {
-    color: #61dafb;
+/* Subtle dotted background */
+.bg-dotted {
+  background-image: radial-gradient(circle, rgba(0,0,0,0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+/* Grain noise overlay (subtle) */
+.bg-grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* Hide horizontal scrollbar but keep functional */
+.scroll-x {
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Section divider with lime accent */
+.divider-lime::before {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 4px;
+  background: #a3e635;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+/* Smooth focus rings */
+*:focus-visible {
+  outline: 2px solid #a3e635;
+  outline-offset: 2px;
+}
+
+/* Custom react-datepicker theme */
+.react-datepicker {
+  font-family: 'Manrope', sans-serif !important;
+  border: none !important;
+  border-radius: 10px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15) !important;
+  overflow: hidden;
+  display: flex !important;
+}
+
+.react-datepicker__header {
+  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%) !important;
+  border-bottom: 1px solid rgba(163, 230, 53, 0.2) !important;
+  padding: 16px 12px 12px !important;
+}
+
+.react-datepicker__current-month,
+.react-datepicker-time__header,
+.react-datepicker-year-header {
+  color: #ffffff !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 14px !important;
+  letter-spacing: -0.01em;
+}
+
+.react-datepicker__day-name {
+  color: rgba(255, 255, 255, 0.5) !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  width: 36px !important;
+}
+
+.react-datepicker__navigation {
+  top: 18px !important;
+}
+.react-datepicker__navigation-icon::before {
+  border-color: #a3e635 !important;
+  border-width: 2px 2px 0 0 !important;
+}
+
+.react-datepicker__month-container {
+  padding: 8px;
+  background: white;
+}
+
+.react-datepicker__day {
+  border-radius: 10px !important;
+  margin: 2px !important;
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
+  font-weight: 600 !important;
+  color: #18181b !important;
+  transition: all 0.15s ease;
+}
+
+.react-datepicker__day:hover {
+  background: #ecfccb !important;
+  color: #0a0a0a !important;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background: #a3e635 !important;
+  color: #0a0a0a !important;
+  font-weight: 800 !important;
+}
+
+.react-datepicker__day--today {
+  font-weight: 900 !important;
+  color: #65a30d !important;
+}
+
+.react-datepicker__day--disabled {
+  color: #d4d4d8 !important;
+  cursor: not-allowed;
+}
+
+.react-datepicker__time-container {
+  border-left: 1px solid rgba(0, 0, 0, 0.05) !important;
+  width: 100px !important;
+}
+
+.react-datepicker__time-list-item {
+  height: 36px !important;
+  padding: 8px !important;
+  font-weight: 600 !important;
+  color: #18181b !important;
+  transition: all 0.15s ease;
+}
+.react-datepicker__time-list-item:hover {
+  background: #ecfccb !important;
+}
+.react-datepicker__time-list-item--selected {
+  background: #a3e635 !important;
+  color: #0a0a0a !important;
+  font-weight: 800 !important;
+}
+
+.fryrent-datepicker-popper {
+  z-index: 60 !important;
 }

@@ -1,27 +1,86 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#000000" />
-        <meta name="description" content="A product of emergent.sh" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap" rel="stylesheet" />
-        <!--
-        manifest.json provides metadata used when your web app is installed on a
-        user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-        -->
-        <!--
-        Notice the use of %PUBLIC_URL% in the tags above.
-        It will be replaced with the URL of the `public` folder during the build.
-        Only files inside the `public` folder can be referenced from the HTML.
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-        Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-        work correctly both with client-side routing and a non-root public URL.
-        Learn how to configure a non-root public URL by running `npm run build`.
-        -->
-        <title>Emergent | Fullstack App</title>
+  <title>FRY RENT — Chirie auto în Moldova de la companii verificate</title>
+
+  <meta
+    name="description"
+    content="FRY RENT este platforma unde găsești companii de chirie auto din Moldova într-un singur loc. Compară automobile disponibile, verifică ofertele și trimite rapid solicitări de rezervare."
+  />
+
+  <meta
+    name="keywords"
+    content="chirie auto Moldova, rent a car Moldova, închirieri auto Chișinău, chirie mașini Chișinău, FRY RENT, companii chirie auto, automobile de închiriat Moldova"
+  />
+
+  <meta name="robots" content="index, follow" />
+  <meta name="author" content="FRY RENT" />
+  <meta name="theme-color" content="#94dc00" />
+
+  <link rel="canonical" href="https://fryrent.com/" />
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://fryrent.com/" />
+  <meta property="og:title" content="FRY RENT — Chirie auto în Moldova" />
+  <meta
+    property="og:description"
+    content="Toate companiile de chirie auto din Moldova într-o singură platformă. Compară oferte și rezervă rapid."
+  />
+  <meta property="og:image" content="https://fryrent.com/og-image.jpg" />
+  <meta property="og:site_name" content="FRY RENT" />
+  <meta property="og:locale" content="ro_RO" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FRY RENT — Chirie auto în Moldova" />
+  <meta
+    name="twitter:description"
+    content="Compară companii de chirie auto din Moldova și găsește mașina potrivită."
+  />
+  <meta name="twitter:image" content="https://fryrent.com/og-image.jpg" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="%PUBLIC_URL%/favicon.png" />
+  <link rel="apple-touch-icon" href="%PUBLIC_URL%/favicon.png" />
+  <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "FRY RENT",
+      "url": "https://fryrent.com/",
+      "description": "Platformă pentru compararea companiilor de chirie auto din Moldova.",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://fryrent.com/cars?search={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    }
+  </script>
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "FRY RENT",
+      "url": "https://fryrent.com/",
+      "logo": "https://fryrent.com/logo.png"
+    }
+  </script>
         <script>window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);</script>
         <script src="https://assets.emergent.sh/scripts/emergent-main.js"></script>
     </head>
@@ -38,7 +97,7 @@
       To begin the development, run `npm start` or `yarn start`.
       To create a production bundle, use `npm run build` or `yarn build`.
     -->
-        <a
+        <!-- <a
             id="emergent-badge"
             target="_blank"
             href="https://app.emergent.sh/?utm_source=emergent-badge"
@@ -82,7 +141,7 @@
             >
                 Made with Emergent
             </p>
-        </a>
+        </a> -->
         <script>
             !(function (t, e) {
                 var o, n, p, r;
