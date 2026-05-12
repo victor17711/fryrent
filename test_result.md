@@ -212,7 +212,16 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: |
-        Initial clone complete. Please test:
+        Second iteration changes (post-feedback) implemented:
+        1. FEATURED badges removed from CarCard.jsx and CarDetailPage.jsx — only BOOST badge remains.
+        2. Analytics endpoint /api/dashboard/analytics no longer requires Pro/Business plan — every company can see stats. useTrack() now wired into CompanyProfilePage.jsx and CarDetailPage.jsx (1 view per type+target per 5 min per session).
+        3. PUT /api/dashboard/company now auto-regenerates `slug` when `name` changes, ensuring URL reflects new company name (collision handled with -N suffix).
+        4. Added dynamic sitemap at GET /sitemap.xml and /api/sitemap.xml; robots.txt at /robots.txt. Sitemap auto-includes static routes + all approved companies + all available cars from approved companies. SITE_DOMAIN env var defaults to https://fryrent.md. /track endpoint also now accepts slug for cars (not just id).
+        Please verify:
+        - GET /sitemap.xml returns valid XML with company & car URLs using fryrent.md domain.
+        - GET /api/dashboard/analytics with a basic-plan company login returns 200 with stats (not 403).
+        - PUT /api/dashboard/company {"name":"X"} updates slug; GET /api/companies/{new-slug} works.
+        - POST /api/track with type=car and target_id=<slug> works (returns ok:true).
         1. GET /api/cars without params returns paginated wrapper (items, total, page, page_size, total_pages). Default page_size=12.
         2. GET /api/cars?page=2&page_size=5 returns correct slice and total stays unchanged.
         3. GET /api/cars?limit=200 still returns a flat list (backward compat).

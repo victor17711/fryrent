@@ -28,6 +28,7 @@ import { Label } from "../components/ui/label";
 import { Textarea } from "../components/ui/textarea";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
+import { useTrack } from "../lib/track";
 
 const FUEL = {
   petrol: "Benzină",
@@ -104,6 +105,9 @@ export default function CarDetailPage() {
       .catch(() => setCar(null))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // Track car page visit using real car id (after load)
+  useTrack("car", car?.id);
 
   useEffect(() => {
     if (user) {
@@ -318,13 +322,6 @@ export default function CarDetailPage() {
             <div className="mt-5 rounded-[22px] border border-black/5 bg-white p-4 shadow-sm sm:mt-8 sm:rounded-[28px] sm:p-5 md:p-7">
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="min-w-0">
-                  {car.featured && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-lime-400 px-3 py-1 text-xs font-black text-black">
-                      <BadgeCheck className="h-3.5 w-3.5" />
-                      FEATURED
-                    </span>
-                  )}
-
                   <h1
                     className="mt-3 font-display text-2xl font-black leading-tight sm:text-3xl md:text-5xl"
                     data-testid="car-title"

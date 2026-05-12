@@ -47,13 +47,6 @@ export default function CarCard({ car }) {
           </div>
         )}
 
-        {/* FEATURED */}
-        {!isBoost && car.featured && (
-          <span className="absolute left-3 top-3 rounded-[10px] bg-lime-400 px-2.5 py-1 text-[10px] font-black tracking-widest text-black">
-            FEATURED
-          </span>
-        )}
-
         {/* YEAR */}
         <div className="absolute right-3 top-3 rounded-[10px] bg-white/90 px-2.5 py-1 text-[11px] font-bold text-black backdrop-blur-md">
           {car.year}

@@ -85,12 +85,10 @@ const [normalCars, setNormalCars] = useState([]);
   useEffect(() => {
     api.get("/companies").then((r) => setCompanies(r.data)).catch(() => {});
     api
-  .get("/cars", { params: { limit: 50 } })
+  .get("/cars", { params: { limit: 100, no_boost: true } })
   .then((r) => {
-    const normal = r.data
-      .filter((car) => !car.featured)
-      .slice(0, 8);
-
+    // 12 normal (non-boosted) random cars
+    const normal = r.data.slice(0, 12);
     setNormalCars(normal);
   })
   .catch(() => {});
@@ -271,7 +269,7 @@ const [normalCars, setNormalCars] = useState([]);
   </section>
 )}
 
-      {/* FEATURED CARS */}
+      {/* CARS SECTION */}
       <section
         className="relative overflow-hidden"
         data-testid="featured-cars-section"
@@ -281,14 +279,14 @@ const [normalCars, setNormalCars] = useState([]);
 
         <div className="relative mx-auto max-w-[1500px] px-2 md:px-10 lg:px-20 pt-5 pb-16">
           <SectionHeader
-            eyebrow="Featured cars"
+            eyebrow="Mașini disponibile"
             title="Mașini recomandate pentru orice drum"
             desc="Alege rapid din cele mai populare automobile listate de companiile partenere."
             actionText="Vezi toate mașinile"
             actionLink="/cars"
           />
 
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {normalCars.map((c) => (
   <CarCard key={c.id} car={c} />
 ))}

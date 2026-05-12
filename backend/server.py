@@ -506,11 +506,13 @@ async def list_cars(
     seats: Optional[int] = None,
     search: Optional[str] = None,
     featured_only: bool = False,
+    no_boost: bool = False,
     company_id: Optional[str] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(12, ge=1, le=100),
     limit: Optional[int] = None,
 ):
+    import random as _random
     q: dict = {"available": True}
     if brand:
         q["brand"] = brand
@@ -539,12 +541,22 @@ async def list_cars(
             {"model": {"$regex": search, "$options": "i"}},
         ]
     cars = await db.cars.find(q, {"_id": 0}).to_list(2000)
-    # Hydrate featured = manual or active boost
+    # Hydrate boost state
+    for c in cars:
+        c["_boosted"] = is_boosted(c)
     cars = [hydrate_car_featured(c) for c in cars]
     if featured_only:
         cars = [c for c in cars if c["featured"]]
-    # Sort: featured first then price
-    cars.sort(key=lambda c: (not c["featured"], c.get("price_per_day", 0)))
+    if no_boost:
+        cars = [c for c in cars if not c.get("_boosted")]
+    # Order: boosted first (random within group), then non-boosted (random within group)
+    boosted_cars = [c for c in cars if c.get("_boosted")]
+    normal_cars = [c for c in cars if not c.get("_boosted")]
+    _random.shuffle(boosted_cars)
+    _random.shuffle(normal_cars)
+    cars = boosted_cars + normal_cars
+    for c in cars:
+        c.pop("_boosted", None)
     # Attach minimal company info; only show cars from approved companies
     company_ids = list({c["company_id"] for c in cars})
     companies = await db.companies.find({"id": {"$in": company_ids}, "status": "approved"}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "logo_url": 1, "city": 1}).to_list(200)
@@ -773,7 +785,7 @@ async def track_visit(body: TrackIn, request: Request):
             return {"ok": False}
         company_id = comp["id"]
     else:
-        car = await db.cars.find_one({"id": body.target_id}, {"_id": 0, "id": 1, "company_id": 1})
+        car = await db.cars.find_one({"$or": [{"id": body.target_id}, {"slug": body.target_id}]}, {"_id": 0, "id": 1, "company_id": 1})
         if not car:
             return {"ok": False}
         company_id = car["company_id"]
@@ -794,13 +806,11 @@ async def track_visit(body: TrackIn, request: Request):
     return {"ok": True}
 
 
-# ===== Pro analytics =====
+# ===== Analytics (available to all companies) =====
 @api.get("/dashboard/analytics")
 async def dashboard_analytics(user: dict = Depends(require_role("company"))):
     company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "plan": 1})
     plan = (company or {}).get("plan") or "basic"
-    if plan not in ("pro", "business"):
-        raise HTTPException(status_code=403, detail="Plan Pro/Business necesar")
 
     cid = user["company_id"]
     now = datetime.now(timezone.utc)
@@ -822,7 +832,7 @@ async def dashboard_analytics(user: dict = Depends(require_role("company"))):
     async for r in db.visits.aggregate(pipeline_top):
         top_raw.append(r)
     car_ids = [r["_id"] for r in top_raw]
-    cars = await db.cars.find({"id": {"$in": car_ids}}, {"_id": 0, "id": 1, "brand": 1, "model": 1, "year": 1, "images": 1, "price_per_day": 1}).to_list(50)
+    cars = await db.cars.find({"id": {"$in": car_ids}}, {"_id": 0, "id": 1, "slug": 1, "brand": 1, "model": 1, "year": 1, "images": 1, "price_per_day": 1}).to_list(50)
     car_map = {c["id"]: c for c in cars}
     top_cars = [{**car_map.get(r["_id"], {"id": r["_id"]}), "visits": r["count"]} for r in top_raw if r["_id"] in car_map]
 
@@ -925,6 +935,17 @@ async def update_my_company(body: CompanyUpdate, user: dict = Depends(require_ro
     update = {k: v for k, v in body.model_dump().items() if v is not None}
     if not update:
         raise HTTPException(status_code=400, detail="Nimic de actualizat")
+    # If name was changed, regenerate slug so URL reflects new name
+    if "name" in update:
+        current = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "name": 1, "slug": 1})
+        if current and update["name"] != current.get("name"):
+            base_slug = slugify(update["name"])
+            new_slug = base_slug
+            n = 1
+            while await db.companies.find_one({"slug": new_slug, "id": {"$ne": user["company_id"]}}):
+                n += 1
+                new_slug = f"{base_slug}-{n}"
+            update["slug"] = new_slug
     await db.companies.update_one({"id": user["company_id"]}, {"$set": update})
     company = await db.companies.find_one({"id": user["company_id"]}, {"_id": 0, "owner_id": 0})
     return company
@@ -1274,6 +1295,106 @@ async def download(path: str):
         raise HTTPException(status_code=404, detail="Fișier negăsit")
     data, content_type = get_object(path)
     return FastAPIResponse(content=data, media_type=record.get("content_type", content_type))
+
+
+# ===== Sitemap & SEO =====
+SITE_DOMAIN = os.environ.get("SITE_DOMAIN", "https://fryrent.md")
+STATIC_PUBLIC_ROUTES = [
+    ("/", 1.0, "daily"),
+    ("/cars", 0.9, "daily"),
+    ("/companies", 0.9, "daily"),
+    ("/pricing", 0.6, "weekly"),
+    ("/about", 0.5, "monthly"),
+    ("/blog", 0.6, "weekly"),
+    ("/contact", 0.5, "monthly"),
+    ("/faq", 0.5, "monthly"),
+    ("/special-offer", 0.7, "weekly"),
+    ("/login", 0.3, "yearly"),
+    ("/register", 0.3, "yearly"),
+    ("/privacy-policy", 0.2, "yearly"),
+    ("/terms", 0.2, "yearly"),
+    ("/cookie-policy", 0.2, "yearly"),
+    ("/booking-policy", 0.2, "yearly"),
+    ("/partner-policy", 0.2, "yearly"),
+]
+
+
+def _xml_url(loc: str, lastmod: Optional[str] = None, changefreq: str = "weekly", priority: float = 0.5) -> str:
+    parts = [f"<url><loc>{loc}</loc>"]
+    if lastmod:
+        # YYYY-MM-DD slice from ISO datetime
+        parts.append(f"<lastmod>{lastmod[:10]}</lastmod>")
+    parts.append(f"<changefreq>{changefreq}</changefreq>")
+    parts.append(f"<priority>{priority:.1f}</priority></url>")
+    return "".join(parts)
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+async def sitemap_xml():
+    """Dynamic XML sitemap including static pages, companies and cars.
+
+    Auto-updates as soon as a company or car is added/approved.
+    """
+    domain = SITE_DOMAIN.rstrip("/")
+    urls: list[str] = []
+
+    # Static routes
+    for path, prio, freq in STATIC_PUBLIC_ROUTES:
+        urls.append(_xml_url(f"{domain}{path}", changefreq=freq, priority=prio))
+
+    # Approved companies
+    companies = await db.companies.find(
+        {"status": "approved"},
+        {"_id": 0, "slug": 1, "id": 1, "created_at": 1, "updated_at": 1, "name": 1},
+    ).to_list(5000)
+    for c in companies:
+        slug = c.get("slug") or c.get("id")
+        if not slug:
+            continue
+        lastmod = c.get("updated_at") or c.get("created_at")
+        urls.append(_xml_url(f"{domain}/companies/{slug}", lastmod=lastmod, changefreq="weekly", priority=0.7))
+
+    # Available cars
+    cars = await db.cars.find(
+        {"available": True},
+        {"_id": 0, "slug": 1, "id": 1, "company_id": 1, "created_at": 1},
+    ).to_list(20000)
+    approved_company_ids = {c.get("id") for c in companies}
+    for car in cars:
+        if car.get("company_id") not in approved_company_ids:
+            continue
+        slug = car.get("slug") or car.get("id")
+        if not slug:
+            continue
+        urls.append(_xml_url(f"{domain}/cars/{slug}", lastmod=car.get("created_at"), changefreq="weekly", priority=0.8))
+
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls)
+        + "\n</urlset>"
+    )
+    return FastAPIResponse(content=body, media_type="application/xml")
+
+
+@app.get("/robots.txt", include_in_schema=False)
+async def robots_txt():
+    domain = SITE_DOMAIN.rstrip("/")
+    body = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /admin\n"
+        "Disallow: /dashboard\n"
+        "Disallow: /api\n"
+        f"Sitemap: {domain}/sitemap.xml\n"
+    )
+    return FastAPIResponse(content=body, media_type="text/plain")
+
+
+# Mirror at /api/sitemap.xml for clients that prefer the API prefix
+@api.get("/sitemap.xml", include_in_schema=False)
+async def sitemap_xml_api():
+    return await sitemap_xml()
 
 
 # ===== Health =====

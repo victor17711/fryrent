@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import CarCard from "../components/CarCard";
 import CompanyReviews from "../components/CompanyReviews";
+import { useTrack } from "../lib/track";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
@@ -82,6 +83,9 @@ export default function CompanyProfilePage() {
       .catch(() => setCompany(null))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // Track company profile visit (after company is loaded so we have a real id)
+  useTrack("company", company?.id);
 
   useEffect(() => {
     if (mobileFiltersOpen) {
