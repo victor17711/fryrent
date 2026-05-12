@@ -16,9 +16,27 @@ import { Button } from "../components/ui/button";
 import { toast } from "sonner";
 import api, { formatApiError } from "../lib/api";
 import { FaTiktok } from "react-icons/fa";
+import { useSEO, breadcrumbLd } from "../lib/seo";
 
 export default function ContactPage() {
   const { lang } = useI18n();
+
+  useSEO({
+    title:
+      lang === "en"
+        ? "Contact FRYRENT — get in touch"
+        : "Contact FRYRENT — scrie-ne",
+    description:
+      lang === "en"
+        ? "Get in touch with the FRYRENT team. We help you find the perfect rental car in Moldova and answer your questions fast."
+        : "Contactează echipa FRYRENT. Te ajutăm să găsești mașina perfectă de închiriat în Moldova și răspundem rapid întrebărilor tale.",
+    path: "/contact",
+    lang,
+    jsonLd: breadcrumbLd([
+      { name: "Acasă", url: "/" },
+      { name: "Contact", url: "/contact" },
+    ]),
+  });
 
   const [form, setForm] = useState({
     name: "",

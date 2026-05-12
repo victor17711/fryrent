@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Building2,
 } from "lucide-react";
+import { useSEO } from "../lib/seo";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -25,6 +26,14 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useSEO({
+    title: lang === "en" ? "Login" : "Autentificare",
+    description: "Acces cont FRYRENT",
+    path: "/login",
+    lang,
+    noindex: true,
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -52,7 +61,7 @@ export default function LoginPage() {
 
   return (
     <div
-      className="relative min-h-screen overflow-hidden bg-black px-4 py-12"
+      className="relative min-h-screen overflow-hidden bg-black px-4 py-4 md:py-12"
       data-testid="login-page"
     >
       {/* Background */}

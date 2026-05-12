@@ -6,6 +6,7 @@ import {
   Clock3,
   Search,
 } from "lucide-react";
+import { useSEO, breadcrumbLd, itemListLd } from "../lib/seo";
 
 const posts = [
   {
@@ -83,6 +84,26 @@ const categories = [
 export default function BlogPage() {
   const [activeCategory, setActiveCategory] = useState("Toate");
   const [search, setSearch] = useState("");
+
+  useSEO({
+    title: "Blog FRYRENT — ghiduri și sfaturi despre chirie auto în Moldova",
+    description:
+      "Sfaturi utile, ghiduri și actualizări despre chirie auto în Moldova: cum alegi mașina potrivită, asigurări, livrare la aeroport, prețuri și mai mult.",
+    keywords: "blog chirie auto, sfaturi rent a car, ghid inchiriere auto Moldova",
+    path: "/blog",
+    jsonLd: [
+      breadcrumbLd([
+        { name: "Acasă", url: "/" },
+        { name: "Blog", url: "/blog" },
+      ]),
+      itemListLd(
+        posts.slice(0, 10).map((p) => ({
+          name: p.title,
+          url: `/blog/${p.slug}`,
+        }))
+      ),
+    ],
+  });
 
   const featuredPost = posts[0];
   const sidePosts = posts.slice(1, 5);

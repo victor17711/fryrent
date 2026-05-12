@@ -9,6 +9,7 @@ import {
   Building2,
   Clock3,
 } from "lucide-react";
+import { useSEO } from "../lib/seo";
 
 const STATUS_LABEL = {
   pending: { label: "În așteptare", color: "bg-zinc-200 text-zinc-700" },
@@ -20,6 +21,13 @@ const STATUS_LABEL = {
 export default function MyBookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  useSEO({
+    title: "Rezervările mele",
+    description: "Vezi și gestionează rezervările tale FRYRENT.",
+    path: "/my-bookings",
+    noindex: true,
+  });
 
   useEffect(() => {
     api

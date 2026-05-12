@@ -97,11 +97,11 @@ export default function DashboardAnalytics() {
 
             <h1 className="mt-5 flex flex-wrap items-center gap-3 font-display text-3xl font-black md:text-4xl">
               Analitica vizitatorilor
-              <span
-                className={`rounded-[10px] px-3 py-1 text-[10px] font-black tracking-widest ${plan.className}`}
-              >
-                {plan.label}
-              </span>
+<span
+  className={`rounded-[10px] px-2 py-[10px] text-[10px] leading-none font-black tracking-widest ${plan.className}`}
+>
+  {plan.label}
+</span>
             </h1>
 
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400">

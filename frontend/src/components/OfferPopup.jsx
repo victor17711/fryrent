@@ -8,38 +8,63 @@ const STORAGE_KEY = "fryrent_offer_seen";
 
 export default function OfferPopup() {
   const location = useLocation();
+
   const [offers, setOffers] = useState([]);
   const [current, setCurrent] = useState(null);
   const [visible, setVisible] = useState(false);
+
   const idxRef = useRef(0);
 
-  // Fetch offers once
-  useEffect(() => {
-    api.get("/cars/offers").then((r) => setOffers(r.data)).catch(() => { });
-  }, []);
+  // Hide popup on dashboard/admin/auth pages
+  const hiddenRoutes = /^\/(dashboard|admin|login|register)(\/|$)/;
+  const shouldShow = !hiddenRoutes.test(location.pathname);
 
-  // Don't show on certain routes (dashboard, admin, login etc.)
-  const shouldShow = !/^\/(dashboard|admin|login|register)/.test(location.pathname);
+  // Fetch offers only on website pages
+  useEffect(() => {
+    if (!shouldShow) return;
+
+    api
+      .get("/cars/offers")
+      .then((r) => setOffers(r.data))
+      .catch(() => {});
+  }, [shouldShow]);
 
   // Periodic popup
   useEffect(() => {
     if (!shouldShow || offers.length === 0) return;
+
     let timer;
+
     const show = () => {
-      const last = parseInt(sessionStorage.getItem(STORAGE_KEY) || "0", 10);
-      if (Date.now() - last < 90 * 1000) return; // throttle (don't spam right after close)
+      const last = parseInt(
+        sessionStorage.getItem(STORAGE_KEY) || "0",
+        10
+      );
+
+      // prevent spam after closing
+      if (Date.now() - last < 90 * 1000) return;
+
       const next = offers[idxRef.current % offers.length];
+
       idxRef.current += 1;
+
       setCurrent(next);
       setVisible(true);
     };
-    // First popup after 30s, then every 2min
+
+    // first popup after 30 sec
     timer = setTimeout(() => {
       show();
+
+      // then every 2 minutes
       timer = setInterval(show, INTERVAL_MS);
     }, 30 * 1000);
+
     return () => {
-      if (timer) { clearTimeout(timer); clearInterval(timer); }
+      if (timer) {
+        clearTimeout(timer);
+        clearInterval(timer);
+      }
     };
   }, [shouldShow, offers]);
 
@@ -48,8 +73,11 @@ export default function OfferPopup() {
     setVisible(false);
   };
 
-  if (!visible || !current) return null;
-  const img = current.images?.[0] || "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800";
+  if (!shouldShow || !visible || !current) return null;
+
+  const img =
+    current.images?.[0] ||
+    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800";
 
   return (
     <div
@@ -59,14 +87,14 @@ export default function OfferPopup() {
       <div className="relative overflow-hidden rounded-[12px] border border-black/5 bg-white sm:rounded-[10px]">
         <button
           onClick={close}
-          className="absolute right-2 top-2 z-20 rounded-full bg-white/90 p-1.5 border backdrop-blur hover:bg-white"
+          className="absolute right-2 top-2 z-20 rounded-full border bg-white/90 p-1.5 backdrop-blur hover:bg-white"
           data-testid="offer-popup-close"
         >
           <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </button>
 
         <div className="flex flex-row sm:block">
-          {/* MOBILE: poza stânga / DESKTOP: poza sus */}
+          {/* IMAGE */}
           <div className="relative h-[126px] w-[152px] shrink-0 overflow-hidden bg-zinc-100 sm:h-44 sm:w-full">
             <img
               src={img}
@@ -80,7 +108,7 @@ export default function OfferPopup() {
             </div>
           </div>
 
-          {/* MOBILE: info dreapta / DESKTOP: info jos */}
+          {/* CONTENT */}
           <div className="flex min-w-0 flex-1 flex-col justify-between p-3 pr-8 sm:block sm:p-4">
             <div className="min-w-0">
               <p className="truncate text-[8px] uppercase tracking-widest text-zinc-400 sm:text-[10px]">
@@ -99,7 +127,9 @@ export default function OfferPopup() {
 
                 <span className="flex items-center gap-1">
                   <Settings2 className="h-3.5 w-3.5 text-lime-500 sm:h-3 sm:w-3" />
-                  {current.transmission === "automatic" ? "Automat" : "Manual"}
+                  {current.transmission === "automatic"
+                    ? "Automat"
+                    : "Manual"}
                 </span>
 
                 <span className="flex items-center gap-1">
@@ -127,7 +157,9 @@ export default function OfferPopup() {
                 data-testid="offer-popup-cta"
               >
                 <span className="sm:hidden">Vezi →</span>
-                <span className="hidden sm:inline">Vezi oferta →</span>
+                <span className="hidden sm:inline">
+                  Vezi oferta →
+                </span>
               </Link>
             </div>
           </div>

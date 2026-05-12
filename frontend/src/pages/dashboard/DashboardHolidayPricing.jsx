@@ -212,9 +212,9 @@ export default function DashboardHolidayPricing() {
           </div>
           <div>
             <h1 className="font-display text-3xl font-black">Prețuri sărbători</h1>
-            <p className="text-zinc-600 text-sm">
+            <p className="text-zinc-600 text-sm pt-1">
               Setează tarife speciale pentru perioade din viitor (sărbători,
-              sezon, evenimente). Se aplică automat la rezervările care intră
+              sezon, evenimente). <br></br>Se aplică automat la rezervările care intră
               integral în interval.
             </p>
           </div>

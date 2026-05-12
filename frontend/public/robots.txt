@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /profile
+Disallow: /my-bookings
+Disallow: /api
+
+# Crawl-delay courtesy
+Crawl-delay: 1
+
+# Sitemap (dynamic, generated from DB)
+Sitemap: https://fryrent.md/sitemap.xml

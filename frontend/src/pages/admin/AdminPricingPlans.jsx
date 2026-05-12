@@ -60,15 +60,15 @@ export default function AdminPricingPlans() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 p-4 text-white md:p-8">
-      <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+    <div className="text-white" data-testid="admin-pricing-plans">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-4 py-1.5 text-xs font-black uppercase tracking-[0.18em] text-black">
             <Crown className="h-4 w-4" />
             Planuri pricing
           </div>
 
-          <h1 className="mt-4 font-display text-3xl font-black md:text-4xl">
+          <h1 className="mt-4 font-display text-3xl font-black">
             Solicitări planuri
           </h1>
 
@@ -87,7 +87,7 @@ export default function AdminPricingPlans() {
         </Button>
       </div>
 
-      <div className="rounded-[24px] border border-white/10 bg-white/[0.03] shadow-2xl">
+      <div className="mt-6 overflow-hidden rounded-[10px] border border-white/5 bg-zinc-900">
         <div className="border-b border-white/10 p-5">
           <p className="text-sm font-black text-white">
             Total solicitări: {requests.length}

@@ -20,6 +20,7 @@ import {
 import CarCard from "../components/CarCard";
 import CompanyReviews from "../components/CompanyReviews";
 import { useTrack } from "../lib/track";
+import { useSEO, breadcrumbLd, localBusinessLd, itemListLd } from "../lib/seo";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
@@ -86,6 +87,51 @@ export default function CompanyProfilePage() {
 
   // Track company profile visit (after company is loaded so we have a real id)
   useTrack("company", company?.id);
+
+  // SEO
+  const companyUrl = company ? `/companies/${company.slug || company.id}` : "/companies";
+  useSEO({
+    title: company
+      ? `${company.name} — Chirie auto în ${company.city || "Moldova"}`
+      : "Companie",
+    description: company
+      ? `${company.name}${company.city ? ` din ${company.city}` : ""}: ${cars.length}+ mașini disponibile pentru închiriere. ${company.description?.slice(0, 120) || "Vezi flota, prețuri și recenzii clienți."}`
+      : "Profil companie chirie auto",
+    keywords: company
+      ? `${company.name}, chirie auto ${company.city || "Moldova"}, ${company.name} Moldova`
+      : undefined,
+    path: companyUrl,
+    image: company?.cover_url || company?.logo_url,
+    ogType: "profile",
+    noindex: !company,
+    jsonLd: company
+      ? [
+          breadcrumbLd([
+            { name: "Acasă", url: "/" },
+            { name: "Companii", url: "/companies" },
+            { name: company.name, url: companyUrl },
+          ]),
+          localBusinessLd({
+            name: company.name,
+            description: company.description,
+            image: company.cover_url || company.logo_url,
+            url: companyUrl,
+            phone: company.phone,
+            email: company.email,
+            city: company.city,
+            address: company.address,
+            ratingValue: company.rating,
+            reviewCount: company.review_count,
+          }),
+          itemListLd(
+            cars.slice(0, 12).map((c) => ({
+              name: `${c.brand} ${c.model} ${c.year}`,
+              url: `/cars/${c.slug || c.id}`,
+            }))
+          ),
+        ]
+      : undefined,
+  });
 
   useEffect(() => {
     if (mobileFiltersOpen) {

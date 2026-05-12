@@ -24,6 +24,7 @@ import {
 } from "../components/ui/select";
 import { Label } from "../components/ui/label";
 import { useI18n } from "../context/I18nContext";
+import { useSEO, breadcrumbLd, itemListLd } from "../lib/seo";
 
 const CARS_PER_PAGE = 12;
 
@@ -82,6 +83,33 @@ export default function CarsPage() {
   const [maxPrice, setMaxPrice] = useState(params.get("max_price") || "");
 
   const paginatedCars = cars;
+
+  useSEO({
+    title:
+      lang === "en"
+        ? "All rental cars in Moldova — compare and book"
+        : "Toate mașinile de închiriat în Moldova — compară și rezervă",
+    description:
+      lang === "en"
+        ? "Browse all available rental cars in Moldova. Filter by brand, transmission, fuel and price. Real-time availability, verified companies, secure online reservation."
+        : "Vezi toate mașinile disponibile pentru închiriere în Moldova. Filtrează după marcă, transmisie, combustibil și preț. Disponibilitate în timp real, companii verificate.",
+    keywords:
+      "mașini de închiriat Moldova, catalog auto chirie, compară mașini Moldova, rent a car catalog",
+    path: "/cars",
+    lang,
+    jsonLd: [
+      breadcrumbLd([
+        { name: "Acasă", url: "/" },
+        { name: lang === "en" ? "Cars" : "Mașini", url: "/cars" },
+      ]),
+      itemListLd(
+        paginatedCars.slice(0, 20).map((c) => ({
+          name: `${c.brand} ${c.model} ${c.year}`,
+          url: `/cars/${c.slug || c.id}`,
+        }))
+      ),
+    ],
+  });
 
   useEffect(() => {
     api

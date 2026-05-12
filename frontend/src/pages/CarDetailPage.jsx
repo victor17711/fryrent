@@ -29,6 +29,7 @@ import { Textarea } from "../components/ui/textarea";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import { useTrack } from "../lib/track";
+import { useSEO, breadcrumbLd, carProductLd, vehicleLd } from "../lib/seo";
 
 const FUEL = {
   petrol: "Benzină",
@@ -108,6 +109,59 @@ export default function CarDetailPage() {
 
   // Track car page visit using real car id (after load)
   useTrack("car", car?.id);
+
+  // SEO meta for car detail
+  const carName = car ? `${car.brand} ${car.model} ${car.year}` : "";
+  const carImage = car?.images?.[0];
+  const carUrl = car ? `/cars/${car.slug || car.id}` : "/cars";
+  useSEO({
+    title: car
+      ? `${carName} de închiriat în Moldova de la ${car.price_per_day}€/zi`
+      : "Mașină",
+    description: car
+      ? `Închiriază ${carName} (${car.transmission}, ${car.fuel}, ${car.seats} locuri) de la ${car.company?.name || "companii verificate"}. Preț de la ${car.price_per_day}€/zi. Rezervare online rapidă.`
+      : "Detalii mașină",
+    keywords: car
+      ? `${car.brand} ${car.model} chirie, închiriere ${car.brand} Moldova, rent ${car.brand} ${car.model} Chișinău`
+      : undefined,
+    path: carUrl,
+    image: carImage,
+    ogType: "product",
+    noindex: !car,
+    jsonLd: car
+      ? [
+          breadcrumbLd([
+            { name: "Acasă", url: "/" },
+            { name: "Mașini", url: "/cars" },
+            { name: carName, url: carUrl },
+          ]),
+          carProductLd({
+            name: carName,
+            description: car.description,
+            image: car.images,
+            brand: car.brand,
+            model: car.model,
+            year: car.year,
+            pricePerDay: car.price_per_day,
+            url: carUrl,
+          }),
+          vehicleLd({
+            name: carName,
+            description: car.description,
+            image: car.images,
+            brand: car.brand,
+            model: car.model,
+            year: car.year,
+            fuelType: car.fuel,
+            vehicleTransmission: car.transmission,
+            seatingCapacity: car.seats,
+            bodyType: car.body_type,
+            url: carUrl,
+            pricePerDay: car.price_per_day,
+          }),
+        ]
+      : undefined,
+  });
 
   useEffect(() => {
     if (user) {

@@ -19,9 +19,28 @@ import { Label } from "../components/ui/label";
 import { useI18n } from "../context/I18nContext";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
+import { useSEO, breadcrumbLd } from "../lib/seo";
 
 export default function PricingPlansPage() {
   const { lang } = useI18n();
+
+  useSEO({
+    title:
+      lang === "en"
+        ? "Pricing plans for car rental companies"
+        : "Planuri tarifare pentru companii de chirie auto",
+    description:
+      lang === "en"
+        ? "Choose the FRYRENT plan that fits your company: Basic, Pro or Business. Analytics, contract generator, holiday pricing and more."
+        : "Alege planul FRYRENT potrivit companiei tale: Basic, Pro sau Business. Analitică, generator contracte, prețuri sărbători și multe altele.",
+    keywords: "pret listare companie chirie auto, parteneri FRYRENT, plan business chirie auto Moldova",
+    path: "/pricing",
+    lang,
+    jsonLd: breadcrumbLd([
+      { name: "Acasă", url: "/" },
+      { name: lang === "en" ? "Pricing" : "Prețuri", url: "/pricing" },
+    ]),
+  });
 
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [isPopupVisible, setIsPopupVisible] = useState(false);
@@ -86,7 +105,7 @@ export default function PricingPlansPage() {
               "Phone support",
               "500 points included monthly",
               "Random social media posts",
-              "Custom promotion",
+              "Set expected prices",
               "Early access to new features",
             ],
             cta: "Choose Business",
@@ -143,7 +162,7 @@ export default function PricingPlansPage() {
               "Suport prin telefon",
               "500 Points incluse lunar",
               "Postări aleatorii pe rețele sociale",
-              "Promovare personalizată",
+              "Setare prețuri anticipate",
               "Acces timpuriu la funcții noi",
             ],
             cta: "Alege Business",

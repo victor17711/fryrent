@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, HelpCircle } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
+import { useSEO, breadcrumbLd, faqLd } from "../lib/seo";
 
 export default function FAQPage() {
   const { lang } = useI18n();
@@ -92,6 +93,27 @@ export default function FAQPage() {
               "Majoritatea companiilor răspund într-un timp scurt după trimiterea cererii, în funcție de programul de lucru și disponibilitate.",
           },
         ];
+
+  useSEO({
+    title:
+      lang === "en"
+        ? "FAQ — Car rental in Moldova"
+        : "Întrebări frecvente despre chirie auto în Moldova",
+    description:
+      lang === "en"
+        ? "Frequently asked questions about car rental in Moldova: how to book, required documents, cancellation, prices and online payment."
+        : "Întrebări frecvente despre chirie auto Moldova: cum rezervi, documente necesare, anulare, prețuri, plată online și livrare aeroport.",
+    keywords: "faq chirie auto, intrebari rent a car Moldova, conditii inchiriere auto",
+    path: "/faq",
+    lang,
+    jsonLd: [
+      breadcrumbLd([
+        { name: "Acasă", url: "/" },
+        { name: "FAQ", url: "/faq" },
+      ]),
+      faqLd(FAQ_ITEMS.map((it) => ({ q: it.question, a: it.answer }))),
+    ],
+  });
 
   return (
     <div

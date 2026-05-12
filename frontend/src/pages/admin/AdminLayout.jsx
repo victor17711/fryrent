@@ -1,6 +1,5 @@
 import { NavLink, Link, Outlet } from "react-router-dom";
 import {
-  Shield,
   Building2,
   Users,
   LayoutDashboard,
@@ -8,11 +7,16 @@ import {
   MessageSquareMore,
   Crown,
   FileText,
+  ExternalLink,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import logo from "../../assets/categories/logo-red.png"
+import { useSEO } from "../../lib/seo";
 
 export default function AdminLayout() {
   const { user } = useAuth();
+
+  useSEO({ title: "Admin", description: "Panou administrare FRYRENT.", noindex: true });
 
   const linkCls = ({ isActive }) =>
     `flex items-center gap-3 rounded-[12px] px-4 py-3 text-sm font-bold transition-all duration-200 ${
@@ -21,37 +25,68 @@ export default function AdminLayout() {
         : "text-zinc-300 hover:bg-zinc-800 hover:text-white"
     }`;
 
+  const PoweredBy = () => (
+    <div className="border-t border-white/5 p-4">
+      <a
+        href="https://nextify.md"
+        target="_blank"
+        rel="noreferrer"
+        className="group flex items-center justify-between rounded-[14px] bg-red-600/20 px-4 py-3"
+      >
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.22em] text-white">
+            Powered by
+          </p>
+
+          <p className="mt-1 font-display text-sm font-black text-white transition group-hover:text-red-400">
+            NEXTIFY
+          </p>
+        </div>
+
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-red-500 text-white">
+          <ExternalLink className="h-4 w-4" />
+        </div>
+      </a>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-zinc-950" data-testid="admin-layout">
-      <div className="flex flex-col lg:flex-row">
+    <div className="h-screen overflow-hidden bg-zinc-950" data-testid="admin-layout">
+      <div className="flex h-full flex-col lg:flex-row">
         {/* Sidebar */}
-        <aside className="border-r border-white/5 bg-black text-white lg:min-h-screen lg:w-64">
-          <div className="p-6">
+        <aside className="hidden h-screen border-r border-white/5 bg-black text-white lg:flex lg:w-64 lg:flex-col">
+          <div className="shrink-0 p-5">
+            
+
+            <div className="rounded-[18px] border border-white/10 bg-zinc-950 p-4">
+
             <Link
               to="/"
-              className="mb-6 inline-flex items-center gap-2 text-xs text-zinc-400 transition hover:text-red-400"
+              className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-2 text-xs font-bold text-zinc-400 transition hover:bg-red-500 hover:text-white"
             >
               <ArrowLeft className="h-3 w-3" />
-              Site
+              Către site
+              <ExternalLink className="h-3 w-3" />
             </Link>
 
-            <div className="mb-1 flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-red-500 shadow-lg shadow-red-500/20">
-                <Shield className="h-4 w-4 text-white" />
-              </div>
+              <img
+                src={logo}
+                alt="FRYRENT"
+                className="h-auto max-h-9 w-auto max-w-[250px] object-contain"
+              />
 
-              <h2 className="font-display text-lg font-black tracking-wide text-red-400">
-                ADMIN
-              </h2>
+              <p className="mt-3 truncate text-xs text-zinc-500">
+                {user?.email}
+              </p>
+
+              <span className="mt-3 inline-flex rounded-[10px] bg-red-500 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white">
+                Admin panel
+              </span>
             </div>
-
-            <p className="truncate text-xs text-zinc-500">
-              {user?.email}
-            </p>
           </div>
+          
 
-          {/* Navigation */}
-          <nav className="flex flex-wrap gap-2 px-4 pb-6 lg:flex-col">
+          <nav className="flex flex-1 flex-col gap-2 px-4 pb-4">
             <NavLink
               to="/admin"
               end
@@ -107,10 +142,63 @@ export default function AdminLayout() {
               Contracte
             </NavLink>
           </nav>
+
+          <PoweredBy />
         </aside>
 
-        {/* Content */}
-        <main className="flex-1 p-6 text-white lg:p-10">
+        {/* Mobile header */}
+        <div className="shrink-0 border-b border-white/5 bg-black px-4 py-4 text-white lg:hidden">
+          <div className="flex items-center justify-between gap-4">
+            <img
+              src={logo}
+              alt="FRYRENT"
+              className="h-auto max-h-8 w-auto max-w-[140px] object-contain"
+            />
+
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-2 text-xs font-bold text-zinc-400 transition hover:bg-red-500 hover:text-white"
+            >
+              Către site
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          </div>
+
+          <nav className="mt-4 flex gap-2 overflow-x-auto pb-1">
+            <NavLink to="/admin" end className={linkCls}>
+              <LayoutDashboard className="h-4 w-4" />
+              Overview
+            </NavLink>
+
+            <NavLink to="/admin/companies" className={linkCls}>
+              <Building2 className="h-4 w-4" />
+              Companii
+            </NavLink>
+
+            <NavLink to="/admin/users" className={linkCls}>
+              <Users className="h-4 w-4" />
+              Utilizatori
+            </NavLink>
+
+            <NavLink to="/admin/contact-messages" className={linkCls}>
+              <MessageSquareMore className="h-4 w-4" />
+              Mesaje
+            </NavLink>
+
+            <NavLink to="/admin/pricing-plans" className={linkCls}>
+              <Crown className="h-4 w-4" />
+              Solicitări
+            </NavLink>
+
+            <NavLink to="/admin/contracts" className={linkCls}>
+              <FileText className="h-4 w-4" />
+              Contracte
+            </NavLink>
+          </nav>
+        </div>
+
+        {/* Content only scrolls */}
+        <main className="min-h-0 flex-1 overflow-y-auto p-6 text-white lg:p-10">
           <Outlet />
         </main>
       </div>

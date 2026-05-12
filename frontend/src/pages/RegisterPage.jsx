@@ -22,12 +22,21 @@ import {
   ArrowRight,
   ArrowLeft,
 } from "lucide-react";
+import { useSEO } from "../lib/seo";
 
 export default function RegisterPage() {
   const { register } = useAuth();
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+
+  useSEO({
+    title: lang === "en" ? "Create account" : "Creare cont",
+    description: "Creează cont FRYRENT — client sau companie de chirie auto.",
+    path: "/register",
+    lang,
+    noindex: true,
+  });
 
   const [role, setRole] = useState(
     params.get("role") === "company" ? "company" : "client"
@@ -128,7 +137,7 @@ export default function RegisterPage() {
   if (pendingMsg) {
     return (
       <div
-        className="relative min-h-screen overflow-hidden bg-black px-4 py-12"
+        className="relative min-h-screen overflow-hidden bg-black px-4 md:py-12"
         data-testid="register-pending-page"
       >
         <div className="absolute inset-0 bg-gradient-to-br from-orange-400/20 via-black to-black" />

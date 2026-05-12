@@ -12,9 +12,27 @@ import {
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { useI18n } from "../context/I18nContext";
+import { useSEO, breadcrumbLd } from "../lib/seo";
 
 export default function AboutPage() {
   const { lang } = useI18n();
+
+  useSEO({
+    title:
+      lang === "en"
+        ? "About FRYRENT — Moldova's car rental marketplace"
+        : "Despre FRYRENT — marketplace-ul de chirie auto din Moldova",
+    description:
+      lang === "en"
+        ? "FRYRENT connects customers with verified car rental companies in Moldova. Simple booking, transparent prices, real reviews."
+        : "FRYRENT conectează clienții cu companii verificate de chirie auto din Moldova. Rezervare simplă, prețuri transparente, recenzii reale.",
+    path: "/about",
+    lang,
+    jsonLd: breadcrumbLd([
+      { name: "Acasă", url: "/" },
+      { name: lang === "en" ? "About" : "Despre", url: "/about" },
+    ]),
+  });
 
   const content =
     lang === "en"

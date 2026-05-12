@@ -13,6 +13,7 @@ import CompanyCard from "../components/CompanyCard";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { useI18n } from "../context/I18nContext";
+import { useSEO, breadcrumbLd, itemListLd, SITE_URL } from "../lib/seo";
 import sedanIcon from "../assets/categories/sedan.png";
 import suvIcon from "../assets/categories/suv.png";
 import hatchbackIcon from "../assets/categories/hatchback.png";
@@ -73,7 +74,7 @@ const CATEGORIES = [
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const [companies, setCompanies] = useState([]);
 const [normalCars, setNormalCars] = useState([]);
@@ -81,6 +82,30 @@ const [normalCars, setNormalCars] = useState([]);
   const [search, setSearch] = useState("");
 
   const HERO_SLIDES = HERO_SLIDES_KEY(t);
+
+  useSEO({
+    title:
+      lang === "en"
+        ? "Car rental in Moldova — compare 250+ cars from verified companies"
+        : "Chirie auto în Moldova — compară 250+ mașini de la companii verificate",
+    description:
+      lang === "en"
+        ? "FRYRENT is Moldova's #1 car rental marketplace. Compare 250+ cars, see real prices and reviews, book online in 60 seconds. Free Chișinău airport delivery."
+        : "FRYRENT este marketplace-ul nr. 1 de chirie auto din Moldova. Compară 250+ mașini de la companii verificate, prețuri reale, recenzii și rezervare online în 60 de secunde. Livrare la aeroportul Chișinău.",
+    keywords:
+      "chirie auto Moldova, rent a car Moldova, închirieri auto Chișinău, chirie mașini Chișinău, rent a car aeroport Chișinău, FRYRENT, închiriere automobil Moldova",
+    path: "/",
+    lang,
+    jsonLd: [
+      breadcrumbLd([{ name: "Acasă", url: "/" }]),
+      itemListLd(
+        (companies || []).slice(0, 10).map((c) => ({
+          name: c.name,
+          url: `/companies/${c.slug || c.id}`,
+        }))
+      ),
+    ],
+  });
 
   useEffect(() => {
     api.get("/companies").then((r) => setCompanies(r.data)).catch(() => {});

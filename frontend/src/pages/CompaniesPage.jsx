@@ -11,11 +11,38 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
+import { useSEO, breadcrumbLd, itemListLd } from "../lib/seo";
 
 export default function CompaniesPage() {
   const { t, lang } = useI18n();
   const [companies, setCompanies] = useState([]);
   const [search, setSearch] = useState("");
+
+  useSEO({
+    title:
+      lang === "en"
+        ? "Verified rental car companies in Moldova"
+        : "Companii verificate de chirie auto din Moldova",
+    description:
+      lang === "en"
+        ? "Discover all verified car rental companies in Moldova. Compare fleets, prices, reviews and book directly through FRYRENT."
+        : "Descoperă toate companiile verificate de chirie auto din Moldova. Compară flote, prețuri, recenzii și rezervă direct prin FRYRENT.",
+    keywords: "companii chirie auto Moldova, rent a car companii, agentii inchirieri auto Chișinău",
+    path: "/companies",
+    lang,
+    jsonLd: [
+      breadcrumbLd([
+        { name: "Acasă", url: "/" },
+        { name: lang === "en" ? "Companies" : "Companii", url: "/companies" },
+      ]),
+      itemListLd(
+        (companies || []).slice(0, 20).map((c) => ({
+          name: c.name,
+          url: `/companies/${c.slug || c.id}`,
+        }))
+      ),
+    ],
+  });
 
   useEffect(() => {
     const tm = setTimeout(() => {

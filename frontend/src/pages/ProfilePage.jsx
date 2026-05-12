@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import api, { formatApiError } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
+import { useSEO } from "../lib/seo";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -48,6 +49,14 @@ function formatDateTime(value) {
 export default function ProfilePage() {
   const { user, refresh } = useAuth();
   const { t, lang } = useI18n();
+
+  useSEO({
+    title: lang === "en" ? "My account" : "Contul meu",
+    description: "Profil utilizator FRYRENT.",
+    path: "/profile",
+    lang,
+    noindex: true,
+  });
 
   const [form, setForm] = useState({
     name: "",
