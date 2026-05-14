@@ -18,7 +18,6 @@ import {
   Clock3,
   Car,
   ChevronLeft,
-  BadgeCheck,
   X,
   Maximize2,
 } from "lucide-react";
@@ -30,18 +29,22 @@ import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import { useTrack } from "../lib/track";
 import { useSEO, breadcrumbLd, carProductLd, vehicleLd } from "../lib/seo";
+import { useI18n } from "../context/I18nContext";
 
 const FUEL = {
-  petrol: "Benzină",
-  diesel: "Diesel",
-  hybrid: "Hibrid",
-  electric: "Electric",
+  petrol: { ro: "Benzină", en: "Petrol" },
+  diesel: { ro: "Diesel", en: "Diesel" },
+  hybrid: { ro: "Hibrid", en: "Hybrid" },
+  electric: { ro: "Electric", en: "Electric" },
 };
 
 export default function CarDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { lang } = useI18n();
+
+  const l = lang === "en" ? "en" : "ro";
 
   const [car, setCar] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -72,6 +75,13 @@ export default function CarDetailPage() {
   const [pickupId, setPickupId] = useState("");
   const [returnId, setReturnId] = useState("");
   const [insuranceId, setInsuranceId] = useState("");
+
+  const formatTimeForApi = (date) => {
+  const d = new Date(date);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(
+    d.getMinutes()
+  ).padStart(2, "0")}`;
+};
 
   const [form, setForm] = useState({
     full_name: user?.name || "",
@@ -107,32 +117,46 @@ export default function CarDetailPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  // Track car page visit using real car id (after load)
   useTrack("car", car?.id);
 
-  // SEO meta for car detail
   const carName = car ? `${car.brand} ${car.model} ${car.year}` : "";
   const carImage = car?.images?.[0];
   const carUrl = car ? `/cars/${car.slug || car.id}` : "/cars";
+
   useSEO({
     title: car
-      ? `${carName} de închiriat în Moldova de la ${car.price_per_day}€/zi`
+      ? lang === "en"
+        ? `${carName} for rent in Moldova from ${car.price_per_day}€/day`
+        : `${carName} de închiriat în Moldova de la ${car.price_per_day}€/zi`
+      : lang === "en"
+      ? "Car"
       : "Mașină",
     description: car
-      ? `Închiriază ${carName} (${car.transmission}, ${car.fuel}, ${car.seats} locuri) de la ${car.company?.name || "companii verificate"}. Preț de la ${car.price_per_day}€/zi. Rezervare online rapidă.`
+      ? lang === "en"
+        ? `Rent ${carName} (${car.transmission}, ${car.fuel}, ${car.seats} seats) from ${
+            car.company?.name || "verified companies"
+          }. Price from ${car.price_per_day}€/day. Fast online booking.`
+        : `Închiriază ${carName} (${car.transmission}, ${car.fuel}, ${car.seats} locuri) de la ${
+            car.company?.name || "companii verificate"
+          }. Preț de la ${car.price_per_day}€/zi. Rezervare online rapidă.`
+      : lang === "en"
+      ? "Car details"
       : "Detalii mașină",
     keywords: car
-      ? `${car.brand} ${car.model} chirie, închiriere ${car.brand} Moldova, rent ${car.brand} ${car.model} Chișinău`
+      ? lang === "en"
+        ? `${car.brand} ${car.model} rent, rent ${car.brand} Moldova, rent ${car.brand} ${car.model} Chisinau`
+        : `${car.brand} ${car.model} chirie, închiriere ${car.brand} Moldova, rent ${car.brand} ${car.model} Chișinău`
       : undefined,
     path: carUrl,
     image: carImage,
     ogType: "product",
     noindex: !car,
+    lang,
     jsonLd: car
       ? [
           breadcrumbLd([
-            { name: "Acasă", url: "/" },
-            { name: "Mașini", url: "/cars" },
+            { name: lang === "en" ? "Home" : "Acasă", url: "/" },
+            { name: lang === "en" ? "Cars" : "Mașini", url: "/cars" },
             { name: carName, url: carUrl },
           ]),
           carProductLd({
@@ -196,12 +220,14 @@ export default function CarDetailPage() {
       api
         .post(`/cars/${id}/quote`, null, {
           params: {
-            start_date: startDate.toISOString(),
-            end_date: endDate.toISOString(),
-            pickup_location_id: pickupId || undefined,
-            return_location_id: returnId || undefined,
-            insurance_id: insuranceId || undefined,
-          },
+  start_date: startDate.toISOString().slice(0, 10),
+  end_date: endDate.toISOString().slice(0, 10),
+  pickup_time: formatTimeForApi(startDate),
+  return_time: formatTimeForApi(endDate),
+  pickup_location_id: pickupId || undefined,
+  return_location_id: returnId || undefined,
+  insurance_id: insuranceId || undefined,
+},
           signal: ctrl.signal,
         })
         .then((r) => setQuote(r.data))
@@ -220,20 +246,28 @@ export default function CarDetailPage() {
 
     try {
       const { data } = await api.post("/bookings", {
-        ...form,
-        car_id: id,
-        start_date: startDate.toISOString(),
-        end_date: endDate.toISOString(),
-        pickup_location_id: pickupId || null,
-        return_location_id: returnId || null,
-        insurance_id: insuranceId || null,
-      });
+  ...form,
+  car_id: id,
+  start_date: startDate.toISOString().slice(0, 10),
+  end_date: endDate.toISOString().slice(0, 10),
+  pickup_time: formatTimeForApi(startDate),
+  return_time: formatTimeForApi(endDate),
+  pickup_location_id: pickupId || null,
+  return_location_id: returnId || null,
+  insurance_id: insuranceId || null,
+});
 
       setSuccess(data);
       setSuccessPopupOpen(true);
-      toast.success("Rezervare creată!");
+
+      toast.success(
+        lang === "en" ? "Booking created!" : "Rezervare creată!"
+      );
     } catch (err) {
-      toast.error(formatApiError(err.response?.data?.detail));
+      toast.error(
+        formatApiError(err.response?.data?.detail) ||
+          (lang === "en" ? "Something went wrong" : "A apărut o eroare")
+      );
     } finally {
       setSubmitting(false);
     }
@@ -242,7 +276,7 @@ export default function CarDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-zinc-50 px-4 py-20 text-center text-zinc-500">
-        Se încarcă...
+        {lang === "en" ? "Loading..." : "Se încarcă..."}
       </div>
     );
   }
@@ -250,9 +284,11 @@ export default function CarDetailPage() {
   if (!car) {
     return (
       <div className="min-h-screen bg-zinc-50 px-4 py-20 text-center">
-        <h1 className="font-display text-2xl font-black">Mașină negăsită</h1>
+        <h1 className="font-display text-2xl font-black">
+          {lang === "en" ? "Car not found" : "Mașină negăsită"}
+        </h1>
         <Link to="/cars" className="mt-3 inline-block text-lime-500 underline">
-          Înapoi
+          {lang === "en" ? "Back" : "Înapoi"}
         </Link>
       </div>
     );
@@ -275,7 +311,7 @@ export default function CarDetailPage() {
             className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-zinc-600 shadow-sm transition hover:text-black sm:px-4 sm:text-sm"
           >
             <ChevronLeft className="h-4 w-4" />
-            Înapoi
+            {lang === "en" ? "Back" : "Înapoi"}
           </Link>
 
           {car.company && (
@@ -394,29 +430,43 @@ export default function CarDetailPage() {
                   </div>
 
                   <div className="pb-1 text-sm font-bold text-zinc-400 sm:text-base">
-                    / zi
+                    {lang === "en" ? "/ day" : "/ zi"}
                   </div>
                 </div>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:grid-cols-4 sm:gap-3">
-                <SpecCard icon={Users} label="Locuri" value={car.seats} />
+                <SpecCard
+                  icon={Users}
+                  label={lang === "en" ? "Seats" : "Locuri"}
+                  value={car.seats}
+                />
                 <SpecCard
                   icon={Settings2}
-                  label="Transmisie"
-                  value={car.transmission === "automatic" ? "Automat" : "Manual"}
+                  label={lang === "en" ? "Transmission" : "Transmisie"}
+                  value={
+                    car.transmission === "automatic"
+                      ? lang === "en"
+                        ? "Automatic"
+                        : "Automat"
+                      : "Manual"
+                  }
                 />
                 <SpecCard
                   icon={Fuel}
-                  label="Combustibil"
-                  value={FUEL[car.fuel] || car.fuel}
+                  label={lang === "en" ? "Fuel" : "Combustibil"}
+                  value={FUEL[car.fuel]?.[l] || car.fuel}
                 />
-                <SpecCard icon={CalIcon} label="An" value={car.year} />
+                <SpecCard
+                  icon={CalIcon}
+                  label={lang === "en" ? "Year" : "An"}
+                  value={car.year}
+                />
               </div>
 
               <div className="mt-5 rounded-[18px] bg-zinc-50 p-4 sm:mt-7 sm:rounded-[22px] sm:p-5">
                 <h2 className="font-display text-lg font-black sm:text-xl">
-                  Descriere
+                  {lang === "en" ? "Description" : "Descriere"}
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-zinc-700">
                   {car.description}
@@ -424,7 +474,7 @@ export default function CarDetailPage() {
               </div>
             </div>
 
-            <PricingTable car={car} activeTier={quote?.tier} />
+            <PricingTable car={car} activeTier={quote?.tier} lang={lang} />
 
             {car.company && (
               <Link
@@ -448,7 +498,7 @@ export default function CarDetailPage() {
 
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 sm:text-xs">
-                    Operat de
+                    {lang === "en" ? "Operated by" : "Operat de"}
                   </p>
                   <p className="truncate font-display font-black">
                     {car.company.name}
@@ -476,10 +526,12 @@ export default function CarDetailPage() {
 
                   <div>
                     <h2 className="font-display text-xl font-black sm:text-2xl">
-                      Rezervă mașina
+                      {lang === "en" ? "Book this car" : "Rezervă mașina"}
                     </h2>
                     <p className="mt-1 text-xs leading-relaxed text-zinc-400 sm:text-sm">
-                      Compania te va contacta pentru confirmare.
+                      {lang === "en"
+                        ? "The company will contact you for confirmation."
+                        : "Compania te va contacta pentru confirmare."}
                     </p>
                   </div>
                 </div>
@@ -489,7 +541,7 @@ export default function CarDetailPage() {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <StableDateTimeField
-                      label="Data preluare"
+                      label={lang === "en" ? "Pickup date" : "Data preluare"}
                       value={startDate}
                       onChange={setStartDate}
                       minDate={new Date()}
@@ -497,7 +549,7 @@ export default function CarDetailPage() {
                     />
 
                     <StableDateTimeField
-                      label="Data retur"
+                      label={lang === "en" ? "Return date" : "Data retur"}
                       value={endDate}
                       onChange={setEndDate}
                       minDate={startDate}
@@ -508,7 +560,7 @@ export default function CarDetailPage() {
                   {locations.length > 0 && (
                     <>
                       <LocationSelect
-                        label="Loc preluare"
+                        label={lang === "en" ? "Pickup location" : "Loc preluare"}
                         value={pickupId}
                         onChange={setPickupId}
                         options={locations}
@@ -516,7 +568,7 @@ export default function CarDetailPage() {
                       />
 
                       <LocationSelect
-                        label="Loc retur"
+                        label={lang === "en" ? "Return location" : "Loc retur"}
                         value={returnId}
                         onChange={setReturnId}
                         options={locations}
@@ -527,6 +579,7 @@ export default function CarDetailPage() {
 
                   {insurances.length > 0 && (
                     <InsuranceSelect
+                      lang={lang}
                       value={insuranceId}
                       onChange={setInsuranceId}
                       options={insurances}
@@ -536,7 +589,7 @@ export default function CarDetailPage() {
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <FormInput
-                      label="Nume complet"
+                      label={lang === "en" ? "Full name" : "Nume complet"}
                       value={form.full_name}
                       onChange={(value) =>
                         setForm({ ...form, full_name: value })
@@ -546,7 +599,7 @@ export default function CarDetailPage() {
                     />
 
                     <FormInput
-                      label="Telefon"
+                      label={lang === "en" ? "Phone" : "Telefon"}
                       value={form.phone}
                       onChange={(value) => setForm({ ...form, phone: value })}
                       required
@@ -565,7 +618,7 @@ export default function CarDetailPage() {
 
                   <div>
                     <Label className="mb-2 block text-xs font-black uppercase tracking-wider text-zinc-500">
-                      Note opțional
+                      {lang === "en" ? "Optional notes" : "Note opțional"}
                     </Label>
                     <Textarea
                       value={form.notes}
@@ -578,7 +631,7 @@ export default function CarDetailPage() {
                     />
                   </div>
 
-                  <PriceBreakdown quote={quote} />
+                  <PriceBreakdown quote={quote} lang={lang} />
 
                   <Button
                     type="submit"
@@ -586,11 +639,19 @@ export default function CarDetailPage() {
                     className="h-13 w-full rounded-[14px] bg-lime-400 text-sm font-black text-black hover:bg-lime-500 sm:h-14 sm:text-base"
                     data-testid="booking-submit-btn"
                   >
-                    {submitting ? "Se trimite..." : "Confirmă rezervarea"}
+                    {submitting
+                      ? lang === "en"
+                        ? "Sending..."
+                        : "Se trimite..."
+                      : lang === "en"
+                      ? "Confirm booking"
+                      : "Confirmă rezervarea"}
                   </Button>
 
                   <p className="text-center text-xs text-zinc-500">
-                    Fără plată online. Compania te contactează direct.
+                    {lang === "en"
+                      ? "No online payment. The company contacts you directly."
+                      : "Fără plată online. Compania te contactează direct."}
                   </p>
                 </form>
               </div>
@@ -601,23 +662,26 @@ export default function CarDetailPage() {
 
       {successPopupOpen && success && (
         <div
-          className={`fixed inset-0 z-[99999] flex items-center justify-center px-4 transition duration-300 ${successPopupOpen
+          className={`fixed inset-0 z-[99999] flex items-center justify-center px-4 transition duration-300 ${
+            successPopupOpen
               ? "pointer-events-auto bg-black/60 opacity-100 backdrop-blur-sm"
               : "pointer-events-none bg-black/0 opacity-0"
-            }`}
+          }`}
           onClick={() => setSuccessPopupOpen(false)}
         >
           <div
-            className={`relative w-full max-w-[460px] rounded-[30px] bg-white p-6 text-center shadow-2xl transition duration-300 md:p-8 ${successPopupOpen
+            className={`relative w-full max-w-[460px] rounded-[30px] bg-white p-6 text-center shadow-2xl transition duration-300 md:p-8 ${
+              successPopupOpen
                 ? "translate-y-0 scale-100 opacity-100"
                 : "translate-y-4 scale-95 opacity-0"
-              }`}
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setSuccessPopupOpen(false)}
               className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-zinc-100 text-black transition hover:bg-black hover:text-white"
+              aria-label={lang === "en" ? "Close popup" : "Închide popup-ul"}
             >
               <X className="h-5 w-5" />
             </button>
@@ -627,17 +691,18 @@ export default function CarDetailPage() {
             </div>
 
             <h3 className="mt-6 font-display text-3xl font-black text-black">
-              Rezervare creată!
+              {lang === "en" ? "Booking created!" : "Rezervare creată!"}
             </h3>
 
             <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-              Cererea ta a fost trimisă cu succes. Compania te va contacta în
-              scurt timp pentru confirmarea finală.
+              {lang === "en"
+                ? "Your request has been sent successfully. The company will contact you shortly for final confirmation."
+                : "Cererea ta a fost trimisă cu succes. Compania te va contacta în scurt timp pentru confirmarea finală."}
             </p>
 
             <div className="mt-5 rounded-[22px] bg-zinc-50 p-5">
               <p className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-400">
-                Total rezervare
+                {lang === "en" ? "Booking total" : "Total rezervare"}
               </p>
 
               <p className="mt-2 font-mono-custom text-4xl font-black text-black">
@@ -651,7 +716,7 @@ export default function CarDetailPage() {
                 className="h-12 rounded-[14px] bg-black font-black text-white hover:bg-lime-400 hover:text-black"
               >
                 <Link to="/">
-                  Pagina principală
+                  {lang === "en" ? "Homepage" : "Pagina principală"}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -662,7 +727,7 @@ export default function CarDetailPage() {
                 className="h-12 rounded-[14px] border-2 border-black font-black hover:bg-black hover:text-white"
               >
                 <Link to="/cars">
-                  Alte mașini
+                  {lang === "en" ? "Other cars" : "Alte mașini"}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -677,7 +742,7 @@ export default function CarDetailPage() {
             type="button"
             onClick={() => setLightboxOpen(false)}
             className="absolute right-3 top-3 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition hover:bg-lime-400 hover:text-black sm:right-5 sm:top-5"
-            aria-label="Închide galeria"
+            aria-label={lang === "en" ? "Close gallery" : "Închide galeria"}
           >
             <X className="h-5 w-5" />
           </button>
@@ -844,10 +909,11 @@ function LocationSelect({ label, value, onChange, options, testid }) {
         {options.map((o) => (
           <label
             key={o.id}
-            className={`flex cursor-pointer items-center gap-2 rounded-[12px] border px-3 py-2.5 text-xs transition sm:py-2 ${value === o.id
+            className={`flex cursor-pointer items-center gap-2 rounded-[12px] border px-3 py-2.5 text-xs transition sm:py-2 ${
+              value === o.id
                 ? "border-lime-400 bg-lime-50 text-black"
                 : "border-zinc-200 bg-white text-zinc-700 hover:border-lime-300"
-              }`}
+            }`}
             data-testid={`${testid}-${o.id}`}
           >
             <input
@@ -865,22 +931,23 @@ function LocationSelect({ label, value, onChange, options, testid }) {
   );
 }
 
-function InsuranceSelect({ value, onChange, options, testid }) {
+function InsuranceSelect({ lang, value, onChange, options, testid }) {
   return (
     <div>
       <Label className="mb-2 flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-zinc-500">
         <ShieldCheck className="h-3 w-3 text-lime-500" />
-        Asigurare
+        {lang === "en" ? "Insurance" : "Asigurare"}
       </Label>
 
       <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
         {options.map((o) => (
           <label
             key={o.id}
-            className={`flex cursor-pointer items-center gap-2 rounded-[12px] border px-3 py-2.5 text-xs transition sm:py-2 ${value === o.id
+            className={`flex cursor-pointer items-center gap-2 rounded-[12px] border px-3 py-2.5 text-xs transition sm:py-2 ${
+              value === o.id
                 ? "border-lime-400 bg-lime-50 text-black"
                 : "border-zinc-200 bg-white text-zinc-700 hover:border-lime-300"
-              }`}
+            }`}
             data-testid={`${testid}-${o.id}`}
           >
             <input
@@ -898,11 +965,13 @@ function InsuranceSelect({ value, onChange, options, testid }) {
   );
 }
 
-function PriceBreakdown({ quote }) {
+function PriceBreakdown({ quote, lang }) {
   if (!quote) {
     return (
       <div className="rounded-[16px] bg-zinc-100 p-4 text-center text-sm font-semibold text-zinc-500 sm:rounded-[18px]">
-        Selectează datele pentru calcul
+        {lang === "en"
+          ? "Select dates for calculation"
+          : "Selectează datele pentru calcul"}
       </div>
     );
   }
@@ -912,13 +981,23 @@ function PriceBreakdown({ quote }) {
   return (
     <div className="overflow-hidden rounded-[18px] border border-lime-200 bg-gradient-to-br from-lime-50 to-white">
       <div className="bg-lime-400 px-4 py-3">
-        <p className="text-sm font-black text-black">Total rezervare</p>
+        <p className="text-sm font-black text-black">
+          {lang === "en" ? "Booking total" : "Total rezervare"}
+        </p>
       </div>
 
       <div className="space-y-2 p-4 text-sm">
         <div className="flex justify-between gap-3 text-zinc-700">
           <span>
-            Tarif zilnic ({quote.days} {quote.days === 1 ? "zi" : "zile"})
+            {lang === "en" ? "Daily rate" : "Tarif zilnic"} ({quote.days}{" "}
+            {quote.days === 1
+              ? lang === "en"
+                ? "day"
+                : "zi"
+              : lang === "en"
+              ? "days"
+              : "zile"}
+            )
           </span>
           <span className="shrink-0 font-mono-custom font-bold">
             €{Number(quote.rate_per_day).toFixed(2)}
@@ -926,7 +1005,9 @@ function PriceBreakdown({ quote }) {
         </div>
 
         <div className="flex justify-between gap-3 text-zinc-700">
-          <span>Subtotal închiriere</span>
+          <span>
+            {lang === "en" ? "Rental subtotal" : "Subtotal închiriere"}
+          </span>
           <span className="shrink-0 font-mono-custom">
             €{Number(rentalTotal).toFixed(2)}
           </span>
@@ -934,7 +1015,7 @@ function PriceBreakdown({ quote }) {
 
         {quote.pickup_price > 0 && (
           <div className="flex justify-between gap-3 text-zinc-700">
-            <span>Loc preluare</span>
+            <span>{lang === "en" ? "Pickup location" : "Loc preluare"}</span>
             <span className="shrink-0 font-mono-custom">
               +€{Number(quote.pickup_price).toFixed(2)}
             </span>
@@ -943,7 +1024,7 @@ function PriceBreakdown({ quote }) {
 
         {quote.return_price > 0 && (
           <div className="flex justify-between gap-3 text-zinc-700">
-            <span>Loc retur</span>
+            <span>{lang === "en" ? "Return location" : "Loc retur"}</span>
             <span className="shrink-0 font-mono-custom">
               +€{Number(quote.return_price).toFixed(2)}
             </span>
@@ -952,9 +1033,43 @@ function PriceBreakdown({ quote }) {
 
         {quote.insurance_total > 0 && (
           <div className="flex justify-between gap-3 text-zinc-700">
-            <span>Asigurare ({quote.days} zile)</span>
+            <span>
+              {lang === "en" ? "Insurance" : "Asigurare"} ({quote.days}{" "}
+              {lang === "en" ? "days" : "zile"})
+            </span>
             <span className="shrink-0 font-mono-custom">
               +€{Number(quote.insurance_total).toFixed(2)}
+            </span>
+          </div>
+        )}
+
+        {quote.after_hours_pickup_fee > 0 && (
+          <div
+            className="flex justify-between gap-3 text-amber-700"
+            data-testid="after-hours-pickup-row"
+          >
+            <span>
+              {lang === "en"
+                ? "After-hours pickup"
+                : "Preluare în afara programului"}
+            </span>
+            <span className="shrink-0 font-mono-custom">
+              +€{Number(quote.after_hours_pickup_fee).toFixed(2)}
+            </span>
+          </div>
+        )}
+        {quote.after_hours_return_fee > 0 && (
+          <div
+            className="flex justify-between gap-3 text-amber-700"
+            data-testid="after-hours-return-row"
+          >
+            <span>
+              {lang === "en"
+                ? "After-hours return"
+                : "Predare în afara programului"}
+            </span>
+            <span className="shrink-0 font-mono-custom">
+              +€{Number(quote.after_hours_return_fee).toFixed(2)}
             </span>
           </div>
         )}
@@ -974,16 +1089,17 @@ function PriceBreakdown({ quote }) {
 }
 
 const TIERS = [
-  { key: "tier_1_2", label: "1 - 2 zile" },
-  { key: "tier_3_5", label: "3 - 5 zile" },
-  { key: "tier_6_20", label: "6 - 20 zile" },
-  { key: "tier_21_45", label: "21 - 45 zile" },
-  { key: "tier_46_plus", label: "46+ zile" },
+  { key: "tier_1_2", ro: "1 - 2 zile", en: "1 - 2 days" },
+  { key: "tier_3_5", ro: "3 - 5 zile", en: "3 - 5 days" },
+  { key: "tier_6_20", ro: "6 - 20 zile", en: "6 - 20 days" },
+  { key: "tier_21_45", ro: "21 - 45 zile", en: "21 - 45 days" },
+  { key: "tier_46_plus", ro: "46+ zile", en: "46+ days" },
 ];
 
-function PricingTable({ car, activeTier }) {
+function PricingTable({ car, activeTier, lang }) {
   const tiers = car.pricing_tiers || {};
   const base = car.price_per_day;
+  const l = lang === "en" ? "en" : "ro";
 
   return (
     <div
@@ -992,10 +1108,12 @@ function PricingTable({ car, activeTier }) {
     >
       <div className="bg-black px-4 py-4 text-white md:px-6 md:py-5">
         <h2 className="font-display text-lg font-black md:text-xl">
-          Tarife pe perioadă
+          {lang === "en" ? "Rates by period" : "Tarife pe perioadă"}
         </h2>
         <p className="mt-1 text-[11px] leading-relaxed text-zinc-400 md:text-xs">
-          Cu cât închiriezi mai mult, cu atât plătești mai puțin pe zi
+          {lang === "en"
+            ? "The longer you rent, the less you pay per day"
+            : "Cu cât închiriezi mai mult, cu atât plătești mai puțin pe zi"}
         </p>
       </div>
 
@@ -1009,29 +1127,30 @@ function PricingTable({ car, activeTier }) {
           return (
             <div
               key={t.key}
-              className={`rounded-[14px] border px-3 py-2.5 ${isActive
+              className={`rounded-[14px] border px-3 py-2.5 ${
+                isActive
                   ? "border-lime-400 bg-lime-50"
                   : "border-zinc-100 bg-zinc-50"
-                }`}
+              }`}
               data-testid={`tier-row-${t.key}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-display text-sm font-black text-black">
-                    {t.label}
+                    {t[l]}
                   </p>
                   <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                    Perioadă
+                    {lang === "en" ? "Period" : "Perioadă"}
                   </p>
                 </div>
 
                 {isActive ? (
                   <span className="shrink-0 rounded-full bg-lime-400 px-2 py-0.5 text-[9px] font-black text-black">
-                    ACTIV
+                    {lang === "en" ? "ACTIVE" : "ACTIV"}
                   </span>
                 ) : (
                   <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[9px] font-bold text-zinc-500">
-                    Disponibil
+                    {lang === "en" ? "Available" : "Disponibil"}
                   </span>
                 )}
               </div>
@@ -1039,12 +1158,12 @@ function PricingTable({ car, activeTier }) {
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-zinc-200 pt-2">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
-                    Preț / zi
+                    {lang === "en" ? "Price / day" : "Preț / zi"}
                   </p>
                   <p className="font-mono-custom text-lg font-black text-black">
                     €{Number(val).toFixed(0)}
                     <span className="ml-1 text-[10px] font-semibold text-zinc-400">
-                      / zi
+                      {lang === "en" ? "/ day" : "/ zi"}
                     </span>
                   </p>
                 </div>
@@ -1068,9 +1187,15 @@ function PricingTable({ car, activeTier }) {
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="bg-zinc-50 text-xs font-black uppercase tracking-wider text-zinc-500">
-              <th className="px-4 py-3">Perioadă</th>
-              <th className="px-4 py-3">Preț / zi</th>
-              <th className="px-4 py-3">Reducere</th>
+              <th className="px-4 py-3">
+                {lang === "en" ? "Period" : "Perioadă"}
+              </th>
+              <th className="px-4 py-3">
+                {lang === "en" ? "Price / day" : "Preț / zi"}
+              </th>
+              <th className="px-4 py-3">
+                {lang === "en" ? "Discount" : "Reducere"}
+              </th>
               <th className="px-4 py-3">Status</th>
             </tr>
           </thead>
@@ -1085,12 +1210,13 @@ function PricingTable({ car, activeTier }) {
               return (
                 <tr
                   key={t.key}
-                  className={`border-t border-zinc-100 text-sm transition ${isActive ? "bg-lime-50" : "bg-white"
-                    }`}
+                  className={`border-t border-zinc-100 text-sm transition ${
+                    isActive ? "bg-lime-50" : "bg-white"
+                  }`}
                   data-testid={`tier-row-${t.key}`}
                 >
                   <td className="px-4 py-4 font-black text-black">
-                    {t.label}
+                    {t[l]}
                   </td>
 
                   <td className="px-4 py-4">
@@ -1098,7 +1224,7 @@ function PricingTable({ car, activeTier }) {
                       €{Number(val).toFixed(0)}
                     </span>
                     <span className="ml-1 text-xs font-semibold text-zinc-400">
-                      / zi
+                      {lang === "en" ? "/ day" : "/ zi"}
                     </span>
                   </td>
 
@@ -1117,11 +1243,11 @@ function PricingTable({ car, activeTier }) {
                   <td className="px-4 py-4">
                     {isActive ? (
                       <span className="rounded-full bg-lime-400 px-3 py-1 text-xs font-black text-black">
-                        ACTIV
+                        {lang === "en" ? "ACTIVE" : "ACTIV"}
                       </span>
                     ) : (
                       <span className="text-xs font-semibold text-zinc-400">
-                        Disponibil
+                        {lang === "en" ? "Available" : "Disponibil"}
                       </span>
                     )}
                   </td>

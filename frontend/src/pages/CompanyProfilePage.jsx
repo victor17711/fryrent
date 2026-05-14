@@ -34,32 +34,40 @@ import {
 import { useI18n } from "../context/I18nContext";
 
 const BODY_LABELS = {
-  sedan: "Sedan",
-  suv: "SUV",
-  hatchback: "Hatchback",
-  coupe: "Coupe",
-  wagon: "Universal",
-  minibus: "Minibus",
-  minivan: "Minivan",
-  pickup: "Pickup",
-  cabriolet: "Cabriolet",
+  sedan: { ro: "Sedan", en: "Sedan" },
+  suv: { ro: "SUV", en: "SUV" },
+  hatchback: { ro: "Hatchback", en: "Hatchback" },
+  coupe: { ro: "Coupe", en: "Coupe" },
+  wagon: { ro: "Universal", en: "Wagon" },
+  minibus: { ro: "Minibus", en: "Minibus" },
+  minivan: { ro: "Minivan", en: "Minivan" },
+  pickup: { ro: "Pickup", en: "Pickup" },
+  cabriolet: { ro: "Cabriolet", en: "Convertible" },
 };
 
 const FUEL_LABELS = {
-  petrol: "Benzină",
-  diesel: "Diesel",
-  hybrid: "Hibrid",
-  electric: "Electric",
+  petrol: { ro: "Benzină", en: "Petrol" },
+  diesel: { ro: "Diesel", en: "Diesel" },
+  hybrid: { ro: "Hibrid", en: "Hybrid" },
+  electric: { ro: "Electric", en: "Electric" },
 };
 
 const TRANS_LABELS = {
-  manual: "Manual",
-  automatic: "Automat",
+  manual: { ro: "Manual", en: "Manual" },
+  automatic: { ro: "Automat", en: "Automatic" },
+};
+
+const SORT_LABELS = {
+  default: { ro: "Implicit", en: "Default" },
+  price_asc: { ro: "Preț crescător", en: "Price ascending" },
+  price_desc: { ro: "Preț descrescător", en: "Price descending" },
+  year_desc: { ro: "Cele mai noi", en: "Newest" },
+  featured: { ro: "Recomandate", en: "Featured" },
 };
 
 export default function CompanyProfilePage() {
   const { id } = useParams();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const [company, setCompany] = useState(null);
   const [cars, setCars] = useState([]);
@@ -92,23 +100,34 @@ export default function CompanyProfilePage() {
   const companyUrl = company ? `/companies/${company.slug || company.id}` : "/companies";
   useSEO({
     title: company
-      ? `${company.name} — Chirie auto în ${company.city || "Moldova"}`
+      ? lang === "en"
+        ? `${company.name} — Car rental in ${company.city || "Moldova"}`
+        : `${company.name} — Chirie auto în ${company.city || "Moldova"}`
+      : lang === "en"
+      ? "Company"
       : "Companie",
     description: company
-      ? `${company.name}${company.city ? ` din ${company.city}` : ""}: ${cars.length}+ mașini disponibile pentru închiriere. ${company.description?.slice(0, 120) || "Vezi flota, prețuri și recenzii clienți."}`
+      ? lang === "en"
+        ? `${company.name}${company.city ? ` from ${company.city}` : ""}: ${cars.length}+ cars available for rent. ${company.description?.slice(0, 120) || "View fleet, prices and customer reviews."}`
+        : `${company.name}${company.city ? ` din ${company.city}` : ""}: ${cars.length}+ mașini disponibile pentru închiriere. ${company.description?.slice(0, 120) || "Vezi flota, prețuri și recenzii clienți."}`
+      : lang === "en"
+      ? "Car rental company profile"
       : "Profil companie chirie auto",
     keywords: company
-      ? `${company.name}, chirie auto ${company.city || "Moldova"}, ${company.name} Moldova`
+      ? lang === "en"
+        ? `${company.name}, car rental ${company.city || "Moldova"}, ${company.name} Moldova`
+        : `${company.name}, chirie auto ${company.city || "Moldova"}, ${company.name} Moldova`
       : undefined,
     path: companyUrl,
     image: company?.cover_url || company?.logo_url,
     ogType: "profile",
     noindex: !company,
+    lang,
     jsonLd: company
       ? [
           breadcrumbLd([
-            { name: "Acasă", url: "/" },
-            { name: "Companii", url: "/companies" },
+            { name: lang === "en" ? "Home" : "Acasă", url: "/" },
+            { name: lang === "en" ? "Companies" : "Companii", url: "/companies" },
             { name: company.name, url: companyUrl },
           ]),
           localBusinessLd({
@@ -213,6 +232,7 @@ export default function CompanyProfilePage() {
 
   const filtersContent = (
     <FleetFilters
+      lang={lang}
       search={search}
       setSearch={setSearch}
       bodyType={bodyType}
@@ -327,27 +347,34 @@ export default function CompanyProfilePage() {
               )}
 
               <div className="mt-7 flex flex-wrap gap-2 sm:gap-3">
-<StatChip
-  className="hidden sm:inline-flex"
-  icon={CarIcon}
-  label={cars.length}
-  sublabel="Mașini"
-/>
+                <StatChip
+                  className="hidden sm:inline-flex"
+                  icon={CarIcon}
+                  label={cars.length}
+                  sublabel={lang === "en" ? "Cars" : "Mașini"}
+                />
 
-<StatChip
-  className="hidden sm:inline-flex"
-  icon={Star}
-  label={company.rating || "—"}
-  sublabel="Rating"
-  accent
-/>
+                <StatChip
+                  className="hidden sm:inline-flex"
+                  icon={Star}
+                  label={company.rating || "—"}
+                  sublabel="Rating"
+                  accent
+                />
 
-<StatChip
-  className="hidden sm:inline-flex"
-  icon={Sparkles}
-  label={company.featured ? "Premium" : "Partner"}
-  sublabel="Status"
-/>
+                <StatChip
+                  className="hidden sm:inline-flex"
+                  icon={Sparkles}
+                  label={
+                    company.featured
+                      ? "Premium"
+                      : lang === "en"
+                      ? "Partner"
+                      : "Partener"
+                  }
+                  sublabel="Status"
+                />
+
                 <MessengerButtons company={company} />
               </div>
             </div>
@@ -392,7 +419,7 @@ export default function CompanyProfilePage() {
               className="h-11 rounded-[12px] bg-black px-4 font-black text-white hover:bg-zinc-800 lg:hidden"
             >
               <SlidersHorizontal className="mr-2 h-4 w-4" />
-              Filtre
+              {lang === "en" ? "Filters" : "Filtre"}
             </Button>
           </div>
 
@@ -406,8 +433,12 @@ export default function CompanyProfilePage() {
                     </div>
 
                     <div>
-                      <h2 className="font-display text-lg font-black">Filtre</h2>
-                      <p className="text-xs text-zinc-400">Flota companiei</p>
+                      <h2 className="font-display text-lg font-black">
+                        {lang === "en" ? "Filters" : "Filtre"}
+                      </h2>
+                      <p className="text-xs text-zinc-400">
+                        {lang === "en" ? "Company fleet" : "Flota companiei"}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -419,7 +450,9 @@ export default function CompanyProfilePage() {
             <div>
               {filteredCars.length === 0 ? (
                 <div className="rounded-[24px] border border-dashed border-zinc-300 bg-white p-12 text-center text-zinc-500">
-                  Nu sunt mașini după aceste filtre.
+                  {lang === "en"
+                    ? "No cars match these filters."
+                    : "Nu sunt mașini după aceste filtre."}
                 </div>
               ) : (
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -439,13 +472,15 @@ export default function CompanyProfilePage() {
               <div>
                 <span className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-black">
                   <Star className="h-3.5 w-3.5 fill-black text-black" />
-                  Recenzii
+                  {lang === "en" ? "Reviews" : "Recenzii"}
                 </span>
                 <h2 className="mt-3 font-display text-2xl font-black sm:text-3xl">
-                  Ce spun clienții
+                  {lang === "en" ? "What customers say" : "Ce spun clienții"}
                 </h2>
                 <p className="mt-1 max-w-2xl text-sm leading-relaxed text-zinc-400">
-                  Aici poți vedea experiențele clienților care au colaborat cu această companie.
+                  {lang === "en"
+                    ? "Here you can see experiences from customers who worked with this company."
+                    : "Aici poți vedea experiențele clienților care au colaborat cu această companie."}
                 </p>
               </div>
 
@@ -470,55 +505,60 @@ export default function CompanyProfilePage() {
       </main>
 
       {mobileFiltersOpen && (
-  <div className="fixed inset-0 z-[9999] lg:hidden" data-testid="mobile-filter-sheet">
-    <div
-      className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-      onClick={closeMobileFilters}
-    />
+        <div className="fixed inset-0 z-[9999] lg:hidden" data-testid="mobile-filter-sheet">
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={closeMobileFilters}
+          />
 
-    <div className="absolute bottom-0 left-0 right-0 z-[10000] max-h-[88vh] overflow-hidden rounded-t-[28px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300">
-      <div className="sticky top-0 z-[10001] flex items-center justify-between rounded-t-[28px] border-b border-zinc-100 bg-white px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-lime-400">
-            <SlidersHorizontal className="h-5 w-5 text-black" />
-          </div>
+          <div className="absolute bottom-0 left-0 right-0 z-[10000] max-h-[88vh] overflow-hidden rounded-t-[28px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300">
+            <div className="sticky top-0 z-[10001] flex items-center justify-between rounded-t-[28px] border-b border-zinc-100 bg-white px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-lime-400">
+                  <SlidersHorizontal className="h-5 w-5 text-black" />
+                </div>
 
-          <div>
-            <h2 className="font-display text-lg font-black">Filtre</h2>
-            <p className="text-xs text-zinc-500">Flota companiei</p>
+                <div>
+                  <h2 className="font-display text-lg font-black">
+                    {lang === "en" ? "Filters" : "Filtre"}
+                  </h2>
+                  <p className="text-xs text-zinc-500">
+                    {lang === "en" ? "Company fleet" : "Flota companiei"}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeMobileFilters}
+                className="relative z-[10002] flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-800 shadow-sm transition hover:bg-zinc-200"
+                data-testid="mobile-filter-close-btn"
+                aria-label={lang === "en" ? "Close filters" : "Închide filtrele"}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="max-h-[calc(88vh-80px)] overflow-y-auto p-5">
+              {filtersContent}
+
+              <Button
+                type="button"
+                onClick={closeMobileFilters}
+                className="mt-5 h-8 w-full rounded-[12px] bg-lime-400 py-6 text-base font-black text-black hover:bg-lime-500"
+              >
+                {lang === "en" ? "Apply filters" : "Aplică filtrele"}
+              </Button>
+            </div>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={closeMobileFilters}
-          className="relative z-[10002] flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-800 shadow-sm transition hover:bg-zinc-200"
-          data-testid="mobile-filter-close-btn"
-          aria-label="Închide filtrele"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
-      <div className="max-h-[calc(88vh-80px)] overflow-y-auto p-5">
-        {filtersContent}
-
-        <Button
-          type="button"
-          onClick={closeMobileFilters}
-          className="mt-5 h-8 w-full rounded-[12px] bg-lime-400 py-6 text-base font-black text-black hover:bg-lime-500"
-        >
-          Aplică filtrele
-        </Button>
-      </div>
-    </div>
-  </div>
-)}
+      )}
     </div>
   );
 }
 
 function FleetFilters({
+  lang,
   search,
   setSearch,
   bodyType,
@@ -538,7 +578,7 @@ function FleetFilters({
     <div className="space-y-4">
       <div>
         <Label className="mb-2 block text-xs font-black uppercase tracking-wider text-zinc-500">
-          Caută
+          {lang === "en" ? "Search" : "Caută"}
         </Label>
 
         <div className="relative rounded-[12px] border border-zinc-200 bg-white transition focus-within:border-lime-400 focus-within:ring-2 focus-within:ring-lime-100">
@@ -553,35 +593,38 @@ function FleetFilters({
       </div>
 
       <FilterSelect
-        label="Caroserie"
+        lang={lang}
+        label={lang === "en" ? "Body type" : "Caroserie"}
         value={bodyType}
         onChange={setBodyType}
         options={options.bodyTypes}
         labelMap={BODY_LABELS}
-        placeholder="Toate"
+        placeholder={lang === "en" ? "All" : "Toate"}
       />
 
       <FilterSelect
-        label="Transmisie"
+        lang={lang}
+        label={lang === "en" ? "Transmission" : "Transmisie"}
         value={transmission}
         onChange={setTransmission}
         options={options.transmissions}
         labelMap={TRANS_LABELS}
-        placeholder="Oricare"
+        placeholder={lang === "en" ? "Any" : "Oricare"}
       />
 
       <FilterSelect
-        label="Combustibil"
+        lang={lang}
+        label={lang === "en" ? "Fuel" : "Combustibil"}
         value={fuel}
         onChange={setFuel}
         options={options.fuels}
         labelMap={FUEL_LABELS}
-        placeholder="Oricare"
+        placeholder={lang === "en" ? "Any" : "Oricare"}
       />
 
       <div>
         <Label className="mb-2 block text-xs font-black uppercase tracking-wider text-zinc-500">
-          Preț maxim / zi
+          {lang === "en" ? "Max price / day" : "Preț maxim / zi"}
         </Label>
 
         <Input
@@ -594,18 +637,13 @@ function FleetFilters({
       </div>
 
       <FilterSelect
-        label="Sortare"
+        lang={lang}
+        label={lang === "en" ? "Sort by" : "Sortare"}
         value={sortBy}
         onChange={setSortBy}
         options={["default", "price_asc", "price_desc", "year_desc", "featured"]}
-        labelMap={{
-          default: "Implicit",
-          price_asc: "Preț crescător",
-          price_desc: "Preț descrescător",
-          year_desc: "Cele mai noi",
-          featured: "Recomandate",
-        }}
-        placeholder="Implicit"
+        labelMap={SORT_LABELS}
+        placeholder={lang === "en" ? "Default" : "Implicit"}
         allowDefaultValue
       />
 
@@ -616,13 +654,14 @@ function FleetFilters({
         className="h-12 w-full rounded-[12px] border-2 border-black font-black"
       >
         <RotateCcw className="mr-2 h-4 w-4" />
-        Resetează
+        {lang === "en" ? "Reset" : "Resetează"}
       </Button>
     </div>
   );
 }
 
 function FilterSelect({
+  lang,
   label,
   value,
   onChange,
@@ -631,6 +670,8 @@ function FilterSelect({
   placeholder,
   allowDefaultValue = false,
 }) {
+  const l = lang === "en" ? "en" : "ro";
+
   return (
     <div>
       <Label className="mb-2 block text-xs font-black uppercase tracking-wider text-zinc-500">
@@ -653,7 +694,7 @@ function FilterSelect({
 
           {options.map((o) => (
             <SelectItem key={o} value={o}>
-              {labelMap?.[o] || o}
+              {labelMap?.[o]?.[l] || labelMap?.[o] || o}
             </SelectItem>
           ))}
         </SelectContent>

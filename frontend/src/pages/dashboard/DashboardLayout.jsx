@@ -127,6 +127,9 @@ export default function DashboardLayout() {
 
   const NavContent = () => (
     <nav className="flex flex-wrap gap-1.5 px-4 pb-4 lg:flex-col">
+      <p className="px-4 text-[10px] uppercase tracking-widest text-zinc-500">
+          Basic
+        </p>
       <NavLink
         to="/dashboard"
         end
@@ -225,7 +228,7 @@ export default function DashboardLayout() {
             </div>
             <div className={lockedCls}>
               <Lock className="h-3.5 w-3.5" />
-              Prețuri sărbători
+              Prețuri anticipate
             </div>
           </>
         ) : (
@@ -245,7 +248,7 @@ export default function DashboardLayout() {
               className={linkCls}
             >
               <CalendarRange className="h-4 w-4" />
-              Prețuri sărbători
+              Prețuri anticipate
             </NavLink>
           </>
         )}

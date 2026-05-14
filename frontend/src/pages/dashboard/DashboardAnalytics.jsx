@@ -84,7 +84,7 @@ export default function DashboardAnalytics() {
   return (
     <div data-testid="dashboard-analytics">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-[28px] bg-black p-6 text-white shadow-2xl">
+      <div className="relative overflow-hidden rounded-[28px] bg-black p-6 text-white">
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-lime-400/20 blur-3xl" />
         <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
 
@@ -240,7 +240,7 @@ export default function DashboardAnalytics() {
             </div>
           </div>
 
-          <div className="rounded-[28px] bg-black p-6 text-white shadow-2xl">
+          <div className="rounded-[28px] bg-black p-6 text-white">
             <div className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-lime-400 text-black">
               <TrendingUp className="h-6 w-6" />
             </div>

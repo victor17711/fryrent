@@ -375,7 +375,7 @@ export default function DashboardContract() {
       </div>
 
       {/* Template summary */}
-      <div className="mt-6 rounded-[12px] border border-black/5 bg-white p-5">
+      {/* <div className="mt-6 rounded-[12px] border border-black/5 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm">
             <Wand2 className="h-4 w-4 text-lime-500" />
@@ -406,7 +406,7 @@ export default function DashboardContract() {
             ))}
           </div>
         )}
-      </div>
+      </div> */}
 
       {/* Search */}
       <div className="mt-6 relative">

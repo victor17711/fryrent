@@ -30,6 +30,10 @@ import PartnerPolicyPage from "@/pages/PartnerPolicyPage";
 import BlogPage from "@/pages/BlogPage";
 import BlogDetailPage from "@/pages/BlogDetailPage";
 import NotFoundPage from "@/pages/NotFoundPage";
+import ResourcesPage from "@/pages/ResourcesPage";
+import PromotePage from "@/pages/PromotePage";
+import SitemapPage from "@/pages/SitemapPage";
+import SupportPage from "@/pages/SupportPage";
 
 import DashboardLayout from "@/pages/dashboard/DashboardLayout";
 import DashboardOverview from "@/pages/dashboard/DashboardOverview";
@@ -97,6 +101,10 @@ function App() {
                 <Route path="/cookie-policy" element={<CookiePolicyPage />} />
                 <Route path="/booking-policy" element={<BookingPolicyPage />} />
                 <Route path="/partner-policy" element={<PartnerPolicyPage />} />
+                <Route path="/resources" element={<ResourcesPage />} />
+                <Route path="/promote-your-company" element={<PromotePage />} />
+                <Route path="/sitemap" element={<SitemapPage />} />
+                <Route path="/support" element={<SupportPage />} />
                 <Route path="/blog" element={<BlogPage />} />
                 <Route path="/blog/:slug" element={<BlogDetailPage />} />
                 <Route path="*" element={<NotFoundPage />} />

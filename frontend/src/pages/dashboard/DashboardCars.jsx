@@ -237,7 +237,7 @@ export default function DashboardCars() {
             </div>
 
             {/* Pricing tiers */}
-            <div className="rounded-[10px] border-2 border-lime-400 bg-lime-50 p-4">
+            <div className="rounded-[10px] border-2 p-4">
               <p className="text-sm font-bold mb-1">Prețuri pe perioadă (€/zi)</p>
               <p className="text-xs text-zinc-600 mb-3">Setează prețuri diferite în funcție de durata închirierii. Lasă gol pentru a folosi prețul standard.</p>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">

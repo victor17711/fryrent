@@ -116,6 +116,10 @@ class CompanyUpdate(BaseModel):
     viber: Optional[str] = None
     pickup_locations: Optional[List[dict]] = None
     insurance_options: Optional[List[dict]] = None
+    # Program de lucru: dict keyed by weekday index "0".."6" (Monday=0), each: {open: "HH:MM", close: "HH:MM", closed: bool}
+    working_hours: Optional[dict] = None
+    after_hours_pickup_fee: Optional[float] = None
+    after_hours_return_fee: Optional[float] = None
 
 
 class PricingTiers(BaseModel):
@@ -161,6 +165,8 @@ class BookingIn(BaseModel):
     pickup_location_id: Optional[str] = None
     return_location_id: Optional[str] = None
     insurance_id: Optional[str] = None
+    pickup_time: Optional[str] = None  # HH:MM
+    return_time: Optional[str] = None  # HH:MM
 
 
 class BookingOut(BaseModel):
@@ -654,6 +660,51 @@ async def get_car(car_id: str):
     return car
 
 
+def _parse_dt(s: str) -> Optional[datetime]:
+    """Parse YYYY-MM-DD or YYYY-MM-DDTHH:MM[:SS] / with optional zone. Returns naive datetime or None."""
+    if not s:
+        return None
+    try:
+        s = s.replace("Z", "")
+        if "T" in s or " " in s:
+            iso = s.replace(" ", "T")
+            dt = datetime.fromisoformat(iso[:19] if len(iso) > 19 else iso)
+            return dt.replace(tzinfo=None)
+        return datetime.combine(date.fromisoformat(s[:10]), datetime.min.time())
+    except Exception:
+        return None
+
+
+def _hhmm_to_minutes(s: str) -> Optional[int]:
+    if not s or ":" not in s:
+        return None
+    try:
+        h, m = s.split(":")[:2]
+        return int(h) * 60 + int(m)
+    except Exception:
+        return None
+
+
+def _is_after_hours(dt: datetime, working_hours: Optional[dict]) -> bool:
+    """Return True if dt falls outside company working hours.
+    If `working_hours` missing or no schedule for that weekday, assume open.
+    """
+    if not dt or not working_hours:
+        return False
+    weekday_key = str(dt.weekday())  # "0"..."6"
+    day = working_hours.get(weekday_key) or working_hours.get(weekday_key.zfill(1))
+    if not day or not isinstance(day, dict):
+        return False
+    if day.get("closed"):
+        return True
+    open_m = _hhmm_to_minutes(day.get("open") or "")
+    close_m = _hhmm_to_minutes(day.get("close") or "")
+    if open_m is None or close_m is None:
+        return False
+    cur = dt.hour * 60 + dt.minute
+    return cur < open_m or cur >= close_m
+
+
 @api.post("/cars/{car_id}/quote")
 async def car_quote(
     car_id: str,
@@ -662,6 +713,8 @@ async def car_quote(
     pickup_location_id: Optional[str] = None,
     return_location_id: Optional[str] = None,
     insurance_id: Optional[str] = None,
+    pickup_time: Optional[str] = Query(None, description="HH:MM"),
+    return_time: Optional[str] = Query(None, description="HH:MM"),
 ):
     car = await db.cars.find_one({"$or": [{"id": car_id}, {"slug": car_id}]}, {"_id": 0})
     if not car:
@@ -682,7 +735,7 @@ async def car_quote(
         rate = price_per_day_for_days(car, days)
     rental_total = round(rate * days, 2)
 
-    company = await db.companies.find_one({"id": car["company_id"]}, {"_id": 0, "pickup_locations": 1, "insurance_options": 1})
+    company = await db.companies.find_one({"id": car["company_id"]}, {"_id": 0, "pickup_locations": 1, "insurance_options": 1, "working_hours": 1, "after_hours_pickup_fee": 1, "after_hours_return_fee": 1})
     loc_map = {str(loc.get("id")): loc for loc in (company or {}).get("pickup_locations") or []}
     ins_map = {str(i.get("id")): i for i in (company or {}).get("insurance_options") or []}
 
@@ -694,7 +747,38 @@ async def car_quote(
     return_price = float(return_loc.get("price") or 0) if return_loc else 0.0
     insurance_price_per_day = float(insurance.get("price_per_day") or 0) if insurance else 0.0
     insurance_total = round(insurance_price_per_day * days, 2)
-    total = round(rental_total + pickup_price + return_price + insurance_total, 2)
+
+    # After-hours fees
+    working_hours = (company or {}).get("working_hours") or None
+    pickup_after_hours_fee = float((company or {}).get("after_hours_pickup_fee") or 0)
+    return_after_hours_fee = float((company or {}).get("after_hours_return_fee") or 0)
+
+    pickup_dt = _parse_dt(start_date)
+    return_dt = _parse_dt(end_date)
+    if pickup_time and pickup_dt:
+        m = _hhmm_to_minutes(pickup_time)
+        if m is not None:
+            pickup_dt = pickup_dt.replace(hour=m // 60, minute=m % 60, second=0, microsecond=0)
+    if return_time and return_dt:
+        m = _hhmm_to_minutes(return_time)
+        if m is not None:
+            return_dt = return_dt.replace(hour=m // 60, minute=m % 60, second=0, microsecond=0)
+
+    pickup_after_hours = _is_after_hours(pickup_dt, working_hours)
+    return_after_hours = _is_after_hours(return_dt, working_hours)
+
+    after_hours_pickup_total = pickup_after_hours_fee if pickup_after_hours else 0.0
+    after_hours_return_total = return_after_hours_fee if return_after_hours else 0.0
+    after_hours_total = round(after_hours_pickup_total + after_hours_return_total, 2)
+
+    total = round(
+        rental_total
+        + pickup_price
+        + return_price
+        + insurance_total
+        + after_hours_total,
+        2,
+    )
 
     return {
         "days": days,
@@ -703,6 +787,11 @@ async def car_quote(
         "pickup_price": pickup_price,
         "return_price": return_price,
         "insurance_total": insurance_total,
+        "after_hours_pickup_fee": after_hours_pickup_total,
+        "after_hours_return_fee": after_hours_return_total,
+        "after_hours_total": after_hours_total,
+        "pickup_after_hours": pickup_after_hours,
+        "return_after_hours": return_after_hours,
         "total": total,
         "tier": tier_for_days(days),
         "holiday": (
@@ -1176,7 +1265,10 @@ async def boost_car(
 # ===== Bookings (client) =====
 @api.post("/bookings", response_model=BookingOut)
 async def create_booking(body: BookingIn, request: Request):
-    car = await db.cars.find_one({"id": body.car_id}, {"_id": 0})
+    car = await db.cars.find_one(
+    {"$or": [{"id": body.car_id}, {"slug": body.car_id}]},
+    {"_id": 0}
+)
     if not car or not car.get("available", True):
         raise HTTPException(status_code=404, detail="Mașina nu este disponibilă")
     try:
@@ -1191,7 +1283,7 @@ async def create_booking(body: BookingIn, request: Request):
     rental_total = round(days * rate, 2)
 
     # Add pickup/return location prices and insurance
-    company = await db.companies.find_one({"id": car["company_id"]}, {"_id": 0, "pickup_locations": 1, "insurance_options": 1})
+    company = await db.companies.find_one({"id": car["company_id"]}, {"_id": 0, "pickup_locations": 1, "insurance_options": 1, "working_hours": 1, "after_hours_pickup_fee": 1, "after_hours_return_fee": 1})
     locations = (company or {}).get("pickup_locations") or []
     insurances = (company or {}).get("insurance_options") or []
     loc_map = {str(loc.get("id")): loc for loc in locations}
@@ -1206,7 +1298,27 @@ async def create_booking(body: BookingIn, request: Request):
     insurance_price_per_day = float(insurance.get("price_per_day") or 0) if insurance else 0.0
     insurance_total = round(insurance_price_per_day * days, 2)
 
-    total = round(rental_total + pickup_price + return_price + insurance_total, 2)
+    # After-hours fees
+    working_hours = (company or {}).get("working_hours") or None
+    pickup_after_hours_fee = float((company or {}).get("after_hours_pickup_fee") or 0)
+    return_after_hours_fee = float((company or {}).get("after_hours_return_fee") or 0)
+    pickup_dt = _parse_dt(body.start_date)
+    return_dt = _parse_dt(body.end_date)
+    if body.pickup_time and pickup_dt:
+        m = _hhmm_to_minutes(body.pickup_time)
+        if m is not None:
+            pickup_dt = pickup_dt.replace(hour=m // 60, minute=m % 60, second=0, microsecond=0)
+    if body.return_time and return_dt:
+        m = _hhmm_to_minutes(body.return_time)
+        if m is not None:
+            return_dt = return_dt.replace(hour=m // 60, minute=m % 60, second=0, microsecond=0)
+    pickup_after_hours = _is_after_hours(pickup_dt, working_hours)
+    return_after_hours = _is_after_hours(return_dt, working_hours)
+    after_hours_pickup_total = pickup_after_hours_fee if pickup_after_hours else 0.0
+    after_hours_return_total = return_after_hours_fee if return_after_hours else 0.0
+    after_hours_total = round(after_hours_pickup_total + after_hours_return_total, 2)
+
+    total = round(rental_total + pickup_price + return_price + insurance_total + after_hours_total, 2)
 
     user = await get_optional_user(request)
     booking_id = str(uuid.uuid4())
@@ -1217,6 +1329,8 @@ async def create_booking(body: BookingIn, request: Request):
         "client_id": user["id"] if user else None,
         "start_date": body.start_date,
         "end_date": body.end_date,
+        "pickup_time": body.pickup_time,
+        "return_time": body.return_time,
         "days": days,
         "rate_per_day": rate,
         "rental_total": rental_total,
@@ -1226,6 +1340,11 @@ async def create_booking(body: BookingIn, request: Request):
         "return_price": return_price,
         "insurance": insurance,
         "insurance_total": insurance_total,
+        "pickup_after_hours": pickup_after_hours,
+        "return_after_hours": return_after_hours,
+        "after_hours_pickup_fee": after_hours_pickup_total,
+        "after_hours_return_fee": after_hours_return_total,
+        "after_hours_total": after_hours_total,
         "total_price": total,
         "full_name": body.full_name,
         "phone": body.phone,

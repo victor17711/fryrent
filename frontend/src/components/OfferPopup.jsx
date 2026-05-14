@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { X, Sparkles, Users, Settings2, Fuel } from "lucide-react";
+import { useI18n } from "../context/I18nContext";
 import api from "../lib/api";
 
 const INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
@@ -8,6 +9,7 @@ const STORAGE_KEY = "fryrent_offer_seen";
 
 export default function OfferPopup() {
   const location = useLocation();
+  const { lang } = useI18n();
 
   const [offers, setOffers] = useState([]);
   const [current, setCurrent] = useState(null);
@@ -15,11 +17,9 @@ export default function OfferPopup() {
 
   const idxRef = useRef(0);
 
-  // Hide popup on dashboard/admin/auth pages
   const hiddenRoutes = /^\/(dashboard|admin|login|register)(\/|$)/;
   const shouldShow = !hiddenRoutes.test(location.pathname);
 
-  // Fetch offers only on website pages
   useEffect(() => {
     if (!shouldShow) return;
 
@@ -29,19 +29,14 @@ export default function OfferPopup() {
       .catch(() => {});
   }, [shouldShow]);
 
-  // Periodic popup
   useEffect(() => {
     if (!shouldShow || offers.length === 0) return;
 
     let timer;
 
     const show = () => {
-      const last = parseInt(
-        sessionStorage.getItem(STORAGE_KEY) || "0",
-        10
-      );
+      const last = parseInt(sessionStorage.getItem(STORAGE_KEY) || "0", 10);
 
-      // prevent spam after closing
       if (Date.now() - last < 90 * 1000) return;
 
       const next = offers[idxRef.current % offers.length];
@@ -52,11 +47,8 @@ export default function OfferPopup() {
       setVisible(true);
     };
 
-    // first popup after 30 sec
     timer = setTimeout(() => {
       show();
-
-      // then every 2 minutes
       timer = setInterval(show, INTERVAL_MS);
     }, 30 * 1000);
 
@@ -79,6 +71,15 @@ export default function OfferPopup() {
     current.images?.[0] ||
     "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800";
 
+  const transmissionLabel =
+    current.transmission === "automatic"
+      ? lang === "en"
+        ? "Automatic"
+        : "Automat"
+      : lang === "en"
+      ? "Manual"
+      : "Manual";
+
   return (
     <div
       className="fixed bottom-3 right-3 z-[60] w-[calc(100vw-24px)] max-w-[440px] animate-fade-up sm:bottom-4 sm:right-4 sm:w-[360px] sm:max-w-[calc(100vw-32px)]"
@@ -87,6 +88,7 @@ export default function OfferPopup() {
       <div className="relative overflow-hidden rounded-[12px] border border-black/5 bg-white sm:rounded-[10px]">
         <button
           onClick={close}
+          aria-label={lang === "en" ? "Close offer popup" : "Închide oferta"}
           className="absolute right-2 top-2 z-20 rounded-full border bg-white/90 p-1.5 backdrop-blur hover:bg-white"
           data-testid="offer-popup-close"
         >
@@ -94,21 +96,19 @@ export default function OfferPopup() {
         </button>
 
         <div className="flex flex-row sm:block">
-          {/* IMAGE */}
           <div className="relative h-[126px] w-[152px] shrink-0 overflow-hidden bg-zinc-100 sm:h-44 sm:w-full">
             <img
               src={img}
-              alt={current.model}
+              alt={`${current.brand || ""} ${current.model || ""}`}
               className="h-full w-full object-cover"
             />
 
             <div className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-[8px] bg-gradient-to-r from-orange-500 to-pink-500 px-2 py-0.5 text-[8px] font-black tracking-widest text-white sm:left-3 sm:top-3 sm:rounded-[10px] sm:px-2.5 sm:py-1 sm:text-[10px]">
               <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-              OFERTĂ
+              {lang === "en" ? "OFFER" : "OFERTĂ"}
             </div>
           </div>
 
-          {/* CONTENT */}
           <div className="flex min-w-0 flex-1 flex-col justify-between p-3 pr-8 sm:block sm:p-4">
             <div className="min-w-0">
               <p className="truncate text-[8px] uppercase tracking-widest text-zinc-400 sm:text-[10px]">
@@ -127,9 +127,7 @@ export default function OfferPopup() {
 
                 <span className="flex items-center gap-1">
                   <Settings2 className="h-3.5 w-3.5 text-lime-500 sm:h-3 sm:w-3" />
-                  {current.transmission === "automatic"
-                    ? "Automat"
-                    : "Manual"}
+                  {transmissionLabel}
                 </span>
 
                 <span className="flex items-center gap-1">
@@ -146,7 +144,7 @@ export default function OfferPopup() {
                 </p>
 
                 <p className="pb-[1px] text-[10px] text-zinc-600 sm:pb-[2px] sm:text-[18px]">
-                  / zi
+                  {lang === "en" ? "/ day" : "/ zi"}
                 </p>
               </div>
 
@@ -156,9 +154,11 @@ export default function OfferPopup() {
                 className="ml-auto shrink-0 rounded-[8px] bg-lime-400 px-2.5 py-1.5 text-[10px] font-bold text-black transition hover:bg-lime-500 sm:ml-0 sm:rounded-[10px] sm:px-4 sm:py-2.5 sm:text-sm"
                 data-testid="offer-popup-cta"
               >
-                <span className="sm:hidden">Vezi →</span>
+                <span className="sm:hidden">
+                  {lang === "en" ? "View →" : "Vezi →"}
+                </span>
                 <span className="hidden sm:inline">
-                  Vezi oferta →
+                  {lang === "en" ? "View offer →" : "Vezi oferta →"}
                 </span>
               </Link>
             </div>

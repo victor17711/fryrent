@@ -200,7 +200,7 @@ export const translations = {
     "nav.home": "Home",
     "nav.cars": "All Cars",
     "nav.companies": "Companies",
-    "nav.about": "Pricing",
+    "nav.pricingPlans": "Pricing",
     "nav.contact": "Contact",
     "nav.faq": "FAQ",
     "nav.login": "Login",
